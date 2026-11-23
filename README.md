@@ -17,6 +17,8 @@ Juego de comercio y navegación en las Highlands, hecho con Three.js.
 Para ver la luz de cada franja del día: añade `?franja=0`, `?franja=1` o `?franja=2` a la dirección del juego.
 Con `?villa=glenmore` la partida abre frente al muelle de Glenmore, y con `?mapa=kyle` en el Estrecho de Kyle.
 
+**Atracar:** cerca de una villa aparece «Acercarse». Mantén el botón pulsado con el ratón o el dedo para maniobrar hasta el muelle; al soltar, el barco se detiene. Cuando queda junto al amarre, suelta y pulsa «Atracar». También puedes mantener Espacio o Intro con el botón enfocado.
+
 Si actualizas el proyecto y aparece un error de un paquete que falta, vuelve a ejecutar `npm install`.
 
 **Vista de desarrollador:** pulsa D en el juego (o toca las monedas, o agrega `?dev` a la dirección) para saltar a cualquier villa o mapa, cambiar la hora y el clima, darte carga y mejoras y ver los eventos sin jugar.

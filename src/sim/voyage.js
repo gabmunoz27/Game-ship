@@ -4,6 +4,7 @@ import { emit } from '../core/events.js';
 import * as time from './time.js';
 import * as cargo from './cargo.js';
 import * as trust from './trust.js';
+import { canDock } from './navigation.js';
 
 import * as weather from './weather.js';
 
@@ -12,6 +13,7 @@ export const supplyCost = state => weather.isBad(state) ? 2 : 1;
 export function dock(state, villageId) {
   if (state.intro) return { ok: false, reason: 'intro' };
   if (state.docked) return { ok: false, reason: 'ya-atracado' };
+  if (!canDock(state, villageId)) return { ok: false, reason: 'lejos-del-muelle' };
   let traveled = false, supplied = true;
   if (state.lastPort !== villageId) {
     traveled = true;
@@ -22,7 +24,8 @@ export function dock(state, villageId) {
     time.advance(state, supplied ? 1 : 2);
     if (!supplied) trust.add(state, villageId, -trust.LATE_PENALTY);
   }
-  state.docked = state.lastPort = villageId; state.boat.speed = 0; state.boat.course = null;
+  state.docked = state.lastPort = villageId;
+  Object.assign(state.boat, { speed: 0, turn: 0, course: null, approach: null });
   emit('dock:entered', { villageId, traveled, supplied });
   return { ok: true, traveled, supplied };
 }

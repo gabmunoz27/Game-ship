@@ -2,7 +2,7 @@ import * as intro from '../src/sim/intro.js';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { on, emit, clear } from '../src/core/events.js';
-import { createState } from '../src/core/state.js';
+import { createState, save, load } from '../src/core/state.js';
 import { GOODS } from '../src/data/goods.js';
 import { ITEMS } from '../src/data/items.js';
 import { VILLAGES } from '../src/data/villages.js';
@@ -32,8 +32,15 @@ import * as music from '../src/sim/music.js';
 import { TRACKS } from '../src/data/music.js';
 
 const fresh = () => { clear(); return createState(); };
-const at = (s, id) => { s.docked = s.lastPort = id; return s; };
 const moveTo = (s, x, z) => { s.boat.x = x; s.boat.z = z; };
+// Los tests de comercio llegan al amarre; estar en el radio de la villa ya no basta para atracar.
+const arrive = (s, id) => {
+  s.map = VILLAGES[id].map;
+  const p = getMap(s.map).portOf(id);
+  Object.assign(s.boat, { x: p.berth[0], z: p.berth[1], heading: p.berthHeading, speed: 0, turn: 0, course: null, approach: null });
+  return s;
+};
+const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
   'sonido': [
@@ -173,14 +180,15 @@ export const suites = {
         }
         assert.equal(s.boat.course, null);
         assert.ok(Math.hypot(s.boat.x - to[0], s.boat.z - to[1]) < 4);
-        assert.equal(s.nearPort, p.village);
+        assert.equal(s.nearPort, null);
+        assert.equal(nav.dockingStatus(s).villageId, p.village);
         // Incluso sin ruta, la inercia no puede saltar de un lado al otro en un paso.
         moveTo(s, ...from); s.boat.heading = Math.atan2(p.t[1], p.t[0]); s.boat.speed = 90;
         nav.step(s, .4);
         assert.ok(m.pierClear(...from, s.boat.x, s.boat.z));
       }
     }],
-    ['la llegada tiene histéresis y el atraque conserva su alcance', () => {
+    ['la llegada tiene histéresis sin habilitar el atraque a distancia', () => {
       const s = fresh(), p = lake.ports[0], radius = VILLAGES[p.village].arrivalRadius;
       const events = []; on('port:near', ({ villageId }) => events.push(villageId));
       for (const distance of [radius + 1, radius - 1, radius + 1, radius - 1, radius + 5]) {
@@ -209,7 +217,109 @@ export const suites = {
       for (let k = 0; k < 25; k++) { const x = (Math.sin(k * 7.1) * .45) * m.size.w, z = (Math.cos(k * 3.3) * .4) * m.size.d; if (!m.navigable(x, z)) continue;
         const path = pathfind.findPath(m, [sp.x, sp.z], [x, z]); if (!path) continue; let a = [sp.x, sp.z];
         for (const p of path) { assert.ok(pathfind.clearLine(m, ...a, ...p), `${m.id}: tramo por tierra`); a = p; } } } }],
-    ['detecta el muelle cercano', () => { const s = fresh(); const d = map.portOf('glenmore').dock; moveTo(s, d[0], d[1]); nav.step(s, 1 / 60); assert.equal(s.nearPort, 'glenmore'); }]
+    ['detecta el amarre cuando el barco está pegado y alineado', () => { const s = arrive(fresh(), 'glenmore'); nav.step(s, 1 / 60); assert.equal(s.nearPort, 'glenmore'); }]
+  ],
+  'sim/docking': [
+    ['cada amarre queda en agua junto al muelle y se alcanza desde su punto de espera', () => {
+      for (const m of Object.values(MAPS)) for (const p of m.ports) {
+        assert.ok(m.navigable(...p.berth), p.village);
+        assert.ok(pathfind.clearLine(m, ...p.dock, ...p.berth), p.village);
+        assert.ok(Math.hypot(p.berth[0] - p.dock[0], p.berth[1] - p.dock[1]) > 1, p.village);
+        assert.ok(Number.isFinite(p.berthHeading), p.village);
+      }
+    }],
+    ['estar cerca o falsear nearPort no permite atracar ni gastar suministros', () => {
+      const s = fresh(), p = lake.portOf('glenmore'); moveTo(s, ...p.dock); s.nearPort = 'glenmore';
+      assert.equal(nav.dockingStatus(s).villageId, 'glenmore'); assert.equal(nav.dockingStatus(s).canDock, false);
+      const before = structuredClone(s);
+      assert.equal(voyage.dock(s, 'glenmore').ok, false); assert.deepEqual(s, before);
+      assert.equal(voyage.dock(s, 'achnacarn').ok, false); assert.equal(voyage.dock(s, 'desconocido').ok, false);
+      assert.deepEqual(s, before);
+    }],
+    ['el atraque exige posición, orientación y velocidad correctas en el mapa actual', () => {
+      const s = arrive(fresh(), 'glenmore'); assert.ok(nav.dockingStatus(s).canDock);
+      s.boat.heading += Math.PI / 2; assert.equal(voyage.dock(s, 'glenmore').ok, false);
+      arrive(s, 'glenmore'); s.boat.speed = 1; assert.equal(voyage.dock(s, 'glenmore').ok, false);
+      arrive(s, 'glenmore'); s.boat.x += 1; assert.equal(voyage.dock(s, 'glenmore').ok, false);
+      const p = lake.portOf('glenmore'); arrive(s, 'glenmore');
+      s.boat.x -= p.t[0] * .34; s.boat.z -= p.t[1] * .34;
+      assert.equal(voyage.dock(s, 'glenmore').ok, false, 'no acepta un casco dentro de los pilotes');
+      arrive(s, 'glenmore'); assert.equal(voyage.dock(s, 'portDun').ok, false);
+      s.nearPort = null; assert.ok(voyage.dock(s, 'glenmore').ok);
+      assert.equal(voyage.dock(s, 'glenmore').ok, false);
+    }],
+    ['mantener acerca por agua a los cuatro amarres desde ambos lados sin teletransportar', () => {
+      for (const m of Object.values(MAPS)) for (const p of m.ports) for (const lateral of [-8, 8]) {
+        const s = fresh(); s.map = m.id;
+        const start = p.shore.map((v, i) => v - 10 * p.n[i] + lateral * p.t[i]);
+        moveTo(s, ...start); s.boat.heading = p.berthHeading + Math.PI;
+        assert.ok(nav.startApproach(s, p.village).ok, `${p.village}/${lateral}`);
+        const supplies = cargo.count(s, 'supplies'), slot = s.slot;
+        for (let n = 0; n < 3600 && !nav.dockingStatus(s).canDock; n++) {
+          const { x, z } = s.boat; nav.step(s, 1 / 60);
+          assert.ok(m.navigable(s.boat.x, s.boat.z), `${p.village}: salió del agua`);
+          assert.ok(m.pierClear(x, z, s.boat.x, s.boat.z), `${p.village}: atravesó el muelle`);
+          assert.ok(Math.hypot(s.boat.x - x, s.boat.z - z) <= 9 / 60 + 1e-6, `${p.village}: salto de posición`);
+        }
+        assert.ok(nav.dockingStatus(s).canDock, `${p.village}/${lateral}: no llegó`);
+        assert.equal(s.nearPort, p.village); assert.equal(s.docked, null);
+        assert.equal(cargo.count(s, 'supplies'), supplies); assert.equal(s.slot, slot);
+        nav.stopApproach(s); assert.ok(voyage.dock(s, p.village).ok);
+      }
+    }],
+    ['soltar detiene la maniobra y mantener otra vez permite terminar', () => {
+      const s = fresh(), p = lake.portOf('portDun'); moveTo(s, ...p.dock);
+      s.boat.heading = p.berthHeading;
+      assert.ok(nav.startApproach(s, p.village).ok);
+      for (let n = 0; n < 20; n++) nav.step(s, 1 / 60);
+      assert.ok(Math.hypot(s.boat.x - p.dock[0], s.boat.z - p.dock[1]) > .1);
+      nav.stopApproach(s); const position = [s.boat.x, s.boat.z];
+      assert.equal(s.boat.approach, null); assert.equal(s.boat.speed, 0);
+      for (let n = 0; n < 120; n++) nav.step(s, 1 / 60);
+      assert.deepEqual([s.boat.x, s.boat.z], position);
+      assert.ok(nav.startApproach(s, p.village).ok);
+      const remaining = Math.hypot(s.boat.x - p.berth[0], s.boat.z - p.berth[1]); nav.step(s, .1);
+      assert.ok(Math.hypot(s.boat.x - p.berth[0], s.boat.z - p.berth[1]) < remaining, 'reanudar no aleja del muelle');
+      for (let n = 0; n < 1200 && !nav.dockingStatus(s).canDock; n++) nav.step(s, 1 / 60);
+      assert.ok(nav.dockingStatus(s).canDock);
+    }],
+    ['un nuevo rumbo y cancelar rumbo interrumpen el acercamiento', () => {
+      const s = fresh(), p = lake.portOf('portDun'); moveTo(s, ...p.dock);
+      assert.ok(nav.startApproach(s, p.village).ok);
+      const destination = p.dock.map((v, i) => v - p.n[i] * 8);
+      assert.ok(nav.plotCourse(s, ...destination).ok); assert.equal(s.boat.approach, null); assert.ok(s.boat.course);
+      assert.ok(nav.startApproach(s, p.village).ok); nav.cancelCourse(s);
+      assert.equal(s.boat.approach, null); assert.equal(s.boat.course, null); assert.equal(s.boat.speed, 0);
+    }],
+    ['no acerca durante el prólogo, atracado ni fuera del radio del puerto', () => {
+      const s = fresh(); intro.begin(s); assert.equal(nav.startApproach(s, 'portDun').ok, false);
+      intro.finish(s); at(s, 'portDun'); assert.equal(nav.startApproach(s, 'portDun').ok, false);
+      voyage.undock(s); moveTo(s, 0, 0); assert.equal(nav.startApproach(s, 'portDun').ok, false);
+      assert.equal(nav.dockingStatus(s).villageId, null);
+      assert.equal(nav.startApproach(s, 'desconocido').ok, false); assert.equal(nav.startApproach(s, 'achnacarn').ok, false);
+    }],
+    ['saltar de lugar o cruzar de mapa cancela la pulsación anterior', () => {
+      const s = fresh(), p = lake.portOf('portDun'); moveTo(s, ...p.dock);
+      assert.ok(nav.startApproach(s, p.village).ok); dev.goTo(s, 'lochMorag', 'villa:glenmore');
+      assert.equal(s.boat.approach, null);
+      assert.ok(nav.startApproach(s, 'glenmore').ok); dev.goTo(s, 'kyle', 'villa:achnacarn');
+      assert.equal(s.boat.approach, null);
+      assert.ok(nav.startApproach(s, 'achnacarn').ok); assert.ok(travel.cross(s, 'vueltaMorag').ok);
+      assert.equal(s.boat.approach, null); assert.equal(s.boat.speed, 0);
+    }],
+    ['la maniobra es JSON puro y cargar una partida no mantiene una pulsación', () => {
+      const s = fresh(), p = lake.portOf('portDun'); moveTo(s, ...p.dock);
+      assert.ok(nav.startApproach(s, p.village).ok); nav.step(s, .1);
+      assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
+      const previous = globalThis.localStorage; let stored;
+      globalThis.localStorage = { setItem(_, value) { stored = value; }, getItem() { return stored; } };
+      try {
+        assert.ok(save(s)); const restored = load();
+        assert.ok(restored); assert.equal(restored.boat.approach, null); assert.equal(restored.boat.speed, 0);
+        const position = [restored.boat.x, restored.boat.z]; nav.step(restored, .5);
+        assert.deepEqual([restored.boat.x, restored.boat.z], position);
+      } finally { if (previous === undefined) delete globalThis.localStorage; else globalThis.localStorage = previous; }
+    }]
   ],
   'sim/travel': [
     ['sin casco reforzado no se cruza el Paso', () => { const s = fresh(); assert.equal(travel.cross(s, 'pasoPiedras').reason, 'bloqueada'); assert.equal(s.map, 'lochMorag'); }],
@@ -230,17 +340,17 @@ export const suites = {
     ['en el Estrecho llueve más que en el lago', () => { const count = id => { const s = fresh(); s.map = id; let n = 0; for (let i = 0; i < 2000; i++) { time.advance(s); if (s.weather === 'lluvia') n++; } return n; };
       assert.ok(count('kyle') > count('lochMorag')); }],
     ['con lluvia la cebada se moja en la travesía y vale la mitad', () => { const s = at(fresh(), 'portDun'); s.villages.portDun.trust = 0; cargo.add(s, 'barley', 4);
-      const full = trade.sellPrice(s, 'glenmore', 'barley'); s.weather = 'lluvia'; voyage.undock(s); voyage.dock(s, 'glenmore');
+      const full = trade.sellPrice(s, 'glenmore', 'barley'); s.weather = 'lluvia'; voyage.undock(s); assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok);
       assert.equal(weather.wet(s, 'barley'), 4); assert.equal(trade.sellPrice(s, 'glenmore', 'barley'), Math.round(full * weather.WET_VALUE - 1e-9)); }],
     ['lo mojado se vende primero; lo seco conserva su precio', () => { const s = at(fresh(), 'glenmore'); cargo.add(s, 'barley', 3); s.hold.wet.barley = 1;
       const wetP = trade.sellPrice(s, 'glenmore', 'barley'); trade.sell(s, 'glenmore', 'barley'); assert.equal(weather.wet(s, 'barley'), 0); assert.ok(trade.sellPrice(s, 'glenmore', 'barley') > wetP); }],
-    ['lo que no es delicado no se moja', () => { const s = at(fresh(), 'portDun'); cargo.add(s, 'salt', 3); s.weather = 'lluvia'; voyage.undock(s); voyage.dock(s, 'glenmore'); assert.equal(weather.wet(s, 'salt'), 0); }],
+    ['lo que no es delicado no se moja', () => { const s = at(fresh(), 'portDun'); cargo.add(s, 'salt', 3); s.weather = 'lluvia'; voyage.undock(s); assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok); assert.equal(weather.wet(s, 'salt'), 0); }],
     ['con la bodega cubierta la lluvia no moja nada', () => { const s = at(fresh(), 'portDun'); s.boat.upgrades.push('covered_hold'); cargo.add(s, 'barley', 3); s.weather = 'lluvia';
-      voyage.undock(s); voyage.dock(s, 'glenmore'); assert.equal(weather.wet(s, 'barley'), 0); }],
+      voyage.undock(s); assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok); assert.equal(weather.wet(s, 'barley'), 0); }],
     ['instalar la bodega cubierta la agranda a 18', () => { const s = at(fresh(), 'achnacarn'); s.act = 2; s.villages.achnacarn.trust = 60; s.coins = 500; s.shipyard.covered_hold = { oak_wood: 4, copper_nails: 2 };
       assert.ok(upgrades.install(s, 'covered_hold').ok); assert.equal(s.hold.capacity, 18); }],
     ['cerrar el Acto I abre las mejoras del Acto II', () => { const s = fresh(); s.boat.upgrades.push('reinforced_hull'); const e = lake.exitOf('pasoPiedras'); moveTo(s, e.x, e.z); acts.update(s); assert.equal(s.act, 2); }],
-    ['la partida con carga mojada sigue siendo JSON puro', () => { const s = at(fresh(), 'portDun'); cargo.add(s, 'barley', 2); s.weather = 'lluvia'; voyage.undock(s); voyage.dock(s, 'glenmore'); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); }]
+    ['la partida con carga mojada sigue siendo JSON puro', () => { const s = at(fresh(), 'portDun'); cargo.add(s, 'barley', 2); s.weather = 'lluvia'; voyage.undock(s); assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); }]
   ],
   'sim/music': [
     ['cada mapa tiene sus tres piezas y cada pieza su boceto', () => { for (const id of Object.keys(MAPS)) assert.equal(TRACKS.filter(t => t.map === id).length, 3, id);
@@ -264,12 +374,12 @@ export const suites = {
     ['mojar, dar carga y fijar Confianza', () => { const s = fresh(); dev.give(s, 'barley', 3); assert.equal(dev.soak(s)[0].qty, 3); dev.setTrust(s, 'glenmore', 50); assert.equal(s.villages.glenmore.trust, 50); }]
   ],
   'sim/voyage': [
-    ['una travesía gasta 1 franja y 1 suministro', () => { const s = fresh(); const r = voyage.dock(s, 'glenmore'); assert.ok(r.traveled && r.supplied); assert.equal(s.slot, 1); assert.equal(cargo.count(s, 'supplies'), 1); }],
-    ['con lluvia gasta 2 suministros', () => { const s = fresh(); s.weather = 'lluvia'; voyage.dock(s, 'glenmore'); assert.equal(cargo.count(s, 'supplies'), 0); assert.equal(s.slot, 1); }],
-    ['volver al mismo muelle no gasta nada', () => { const s = fresh(); voyage.dock(s, 'portDun'); assert.equal(s.slot, 0); assert.equal(cargo.count(s, 'supplies'), 2); }],
-    ['sin suministros tarda 2 franjas y resta 5 de Confianza', () => { const s = fresh(); s.hold.items = {}; s.villages.glenmore.trust = 12; voyage.dock(s, 'glenmore'); assert.equal(s.slot, 2); assert.equal(s.villages.glenmore.trust, 7); }],
+    ['una travesía gasta 1 franja y 1 suministro', () => { const s = fresh(); const r = voyage.dock(arrive(s, 'glenmore'), 'glenmore'); assert.ok(r.traveled && r.supplied); assert.equal(s.slot, 1); assert.equal(cargo.count(s, 'supplies'), 1); }],
+    ['con lluvia gasta 2 suministros', () => { const s = fresh(); s.weather = 'lluvia'; assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok); assert.equal(cargo.count(s, 'supplies'), 0); assert.equal(s.slot, 1); }],
+    ['volver al mismo muelle no gasta nada', () => { const s = fresh(); assert.ok(voyage.dock(arrive(s, 'portDun'), 'portDun').ok); assert.equal(s.slot, 0); assert.equal(cargo.count(s, 'supplies'), 2); }],
+    ['sin suministros tarda 2 franjas y resta 5 de Confianza', () => { const s = fresh(); s.hold.items = {}; s.villages.glenmore.trust = 12; assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok); assert.equal(s.slot, 2); assert.equal(s.villages.glenmore.trust, 7); }],
     ['un Patrón de Confianza recibe un suministro al pasar la noche', () => { const s = at(fresh(), 'portDun'); s.villages.portDun.trust = 80; assert.ok(voyage.sleep(s).gift); assert.equal(cargo.count(s, 'supplies'), 3); }],
-    ['atracado no se puede trazar rumbo', () => { const s = fresh(); voyage.dock(s, 'portDun'); assert.equal(nav.plotCourse(s, 0, 0).reason, 'atracado'); }]
+    ['atracado no se puede trazar rumbo', () => { const s = fresh(); assert.ok(voyage.dock(arrive(s, 'portDun'), 'portDun').ok); assert.equal(nav.plotCourse(s, 0, 0).reason, 'atracado'); }]
   ],
   'prólogo y puerto pesquero': [
     ['saltar y ver todo dan la misma partida, incluso al volver a cargar', () => {
@@ -299,7 +409,7 @@ export const suites = {
       assert.equal(cargo.count(s, 'fish'), 2); assert.equal(s.quests.arenque, 'active');
     }],
     ['se puede vender y reponer el arenque sin duplicar premios', () => {
-      const s = fresh(); intro.finish(s); voyage.dock(s, 'portDun');
+      const s = fresh(); intro.finish(s); assert.ok(voyage.dock(arrive(s, 'portDun'), 'portDun').ok);
       assert.equal(quests.deliver(s, 'arenque').ok, false);
       trade.sell(s, 'portDun', 'fish'); at(s, 'glenmore');
       assert.equal(quests.deliver(s, 'arenque').ok, false);
@@ -399,7 +509,7 @@ export const suites = {
   'acto I completo': [
     ['el Acto I se puede terminar de principio a fin con las reglas actuales', () => {
       const s = fresh(); let trips = 0;
-      const go = id => { voyage.undock(s); assert.ok(voyage.dock(s, id).supplied, 'viaje sin suministros'); trips++; };
+      const go = id => { voyage.undock(s); assert.ok(voyage.dock(arrive(s, id), id).supplied, 'viaje sin suministros'); trips++; };
       const fill = (v, g) => { while (trade.buy(s, v, g).ok); };
       const sellAll = (v, g) => { while (cargo.count(s, g)) trade.sell(s, v, g); };
       const restock = v => { while (cargo.count(s, 'supplies') < 2) assert.ok(trade.buy(s, v, 'supplies').ok); };

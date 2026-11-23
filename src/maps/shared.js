@@ -42,7 +42,7 @@ function crossesPier(port, ax, az, bx, bz) {
 /**
  * Arma un mapa completo a partir de su forma. Cada mapa solo describe:
  *   id, name, size {w,d}, shoreDist(x,z) (negativa en el agua, positiva en tierra),
- *   ports  [{ village, shore:[x,z], custom? }]        → se calcula land (centro del pueblo) y dock (amarre lateral)
+ *   ports  [{ village, shore:[x,z], custom? }]        → land (pueblo), dock (espera), berth y berthHeading (amarre)
  *   exits  [{ id, name, shore:[x,z], normal?, radius, requires?, to, spawn, stones? }] → se calcula x,z (punto de salida)
  *   spawns { nombre: { x, z, heading } }               → dónde aparece el barco según por dónde entra
  * y todo lo demás (altura, agua navegable, playas, puertos llanos) sale de aquí, igual para todos.
@@ -55,7 +55,9 @@ export function defineMap(def) {
     const tipDepth = PIER.seaward + PIER.pileRadius + HULL_RADIUS + .4;
     const tipWidth = PIER.halfWidth + PIER.pileRadius + HULL_RADIUS + .4;
     const tipCorners = [-1, 1].map(side => p.shore.map((v, i) => v - f.n[i] * tipDepth + side * f.t[i] * tipWidth));
-    return { ...p, ...f, tipCorners, center: [p.shore[0] + f.n[0] * c, p.shore[1] + f.n[1] * c], land: [p.shore[0] + f.n[0] * 6, p.shore[1] + f.n[1] * 6], dock: [p.shore[0] - f.n[0] * 9 + f.t[0] * 7, p.shore[1] - f.n[1] * 9 + f.t[1] * 7] }; });
+    // Amarre junto al lateral, con la proa hacia las tablas y margen para los pilotes.
+    const berth = p.shore.map((v, i) => v - f.n[i] * 9 + f.t[i] * (PIER.halfWidth + PIER.pileRadius + HULL_RADIUS + .3));
+    return { ...p, ...f, tipCorners, berth, berthHeading: Math.atan2(-f.t[1], -f.t[0]), center: [p.shore[0] + f.n[0] * c, p.shore[1] + f.n[1] * c], land: [p.shore[0] + f.n[0] * 6, p.shore[1] + f.n[1] * 6], dock: [p.shore[0] - f.n[0] * 9 + f.t[0] * 7, p.shore[1] - f.n[1] * 9 + f.t[1] * 7] }; });
   const exits = (def.exits || []).map(e => { const f = frame(e.shore, e.normal);
     return { radius: 8, ...e, ...f, x: e.shore[0] - f.n[0] * 8, z: e.shore[1] - f.n[1] * 8 }; });
   const portFactor = (x, z) => ports.length ? Math.min(...ports.map(p => smooth(16, 34, Math.hypot(x - p.land[0], z - p.land[1])))) : 1;

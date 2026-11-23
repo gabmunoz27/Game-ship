@@ -8,7 +8,7 @@ export const walkTime = 4, boardTime = 2, returnTime = 3;
 export function begin(s) {
   if (s.introSeen || s.intro) return;
   const port = mapOf(s).portOf('portDun');
-  Object.assign(s.boat, { x: port.dock[0], z: port.dock[1], heading: Math.atan2(port.t[1], port.t[0]) });
+  Object.assign(s.boat, { x: port.dock[0], z: port.dock[1], heading: Math.atan2(port.t[1], port.t[0]), speed: 0, turn: 0, course: null, approach: null });
   s.intro = introState();
 }
 export function finish(s) {

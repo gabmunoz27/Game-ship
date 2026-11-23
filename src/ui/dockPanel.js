@@ -7,6 +7,7 @@ import { icon } from './icons.js';
 import * as trade from '../sim/trade.js';
 import * as cargo from '../sim/cargo.js';
 import * as voyage from '../sim/voyage.js';
+import { dockingStatus, startApproach, stopApproach } from '../sim/navigation.js';
 import * as trust from '../sim/trust.js';
 import * as quests from '../sim/quests.js';
 import * as upgrades from '../sim/upgrades.js';
@@ -15,6 +16,42 @@ import { wet } from '../sim/weather.js';
 // Solo muestra y pide acciones a la simulación; las reglas viven en src/sim.
 const REASONS = { 'sin-monedas': 'No te alcanzan las monedas', 'bodega-llena': 'No cabe en la bodega' };
 let btn, panel, tab = 'muelle', state, note = '';
+let buttonLabel, buttonHint, pointer = null, key = null, suppressClick = false, buttonView = '';
+
+function releaseApproach() {
+  if (pointer === null && key === null) return;
+  const captured = pointer;
+  pointer = key = null;
+  stopApproach(state);
+  if (captured !== null && btn.hasPointerCapture(captured)) btn.releasePointerCapture(captured);
+  refreshButton();
+}
+function refreshButton() {
+  const status = dockingStatus(state), holding = pointer !== null || key !== null;
+  if (!status.villageId && holding) { releaseApproach(); return; }
+  const view = `${status.villageId}:${status.canDock}:${status.approaching}:${holding}`;
+  if (view !== buttonView) {
+    buttonView = view;
+    btn.hidden = !status.villageId;
+    btn.classList.toggle('approaching', status.approaching);
+    btn.classList.toggle('ready', status.canDock);
+    btn.setAttribute('aria-pressed', String(holding));
+    if (status.villageId) {
+      const name = VILLAGES[status.villageId].name;
+      buttonLabel.textContent = `${status.canDock ? 'Atracar en' : 'Acercarse a'} ${name}`;
+      buttonHint.textContent = status.canDock ? (holding ? 'Suelta y vuelve a pulsar para atracar' : 'Junto al muelle · pulsa para atracar')
+        : status.approaching ? 'Acercando el barco · suelta para detenerte' : 'Mantén pulsado';
+    }
+  }
+  btn.style.setProperty('--dock-progress', `${Math.round(status.progress * 100)}%`);
+}
+function beginApproach(villageId) {
+  const result = startApproach(state, villageId);
+  if (!result.ok) {
+    emit('notice', { text: result.reason === 'sin-ruta' ? 'No hay paso libre hasta el muelle. Acércate por el agua.' : 'Acércate al puerto para iniciar la maniobra.' });
+  }
+  return result.ok;
+}
 
 function muelle(id, v) {
   const t = trust.tierOf(state, id);
@@ -61,14 +98,56 @@ export default {
   init(ctx) {
     state = ctx.state;
     btn = document.createElement('button'); btn.className = 'dock-btn scroll'; btn.hidden = true;
+    btn.type = 'button';
+    buttonLabel = document.createElement('span'); buttonLabel.className = 'dock-label';
+    buttonHint = document.createElement('small'); buttonHint.className = 'dock-hint';
+    btn.append(buttonLabel, buttonHint);
     panel = document.createElement('section'); panel.className = 'panel scroll'; panel.hidden = true;
     ctx.ui.bottom.append(btn, panel);
-    btn.addEventListener('click', () => { if (state.nearPort) voyage.dock(state, state.nearPort); });
-    on('dock:near', ({ villageId }) => { btn.hidden = !villageId || !!state.docked; if (villageId) btn.textContent = `Atracar en ${VILLAGES[villageId].name}`; });
-    on('dock:entered', ({ traveled, supplied }) => { btn.hidden = true; tab = 'muelle';
+    btn.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0 || pointer !== null || key !== null) return;
+      const status = dockingStatus(state);
+      suppressClick = false;
+      if (!status.villageId || status.canDock) return;
+      e.preventDefault(); btn.focus({ preventScroll: true });
+      suppressClick = true;
+      if (!beginApproach(status.villageId)) return;
+      pointer = e.pointerId; btn.setPointerCapture(pointer); refreshButton();
+    });
+    const endPointer = e => { if (e.pointerId === pointer) releaseApproach(); };
+    btn.addEventListener('pointerup', endPointer);
+    btn.addEventListener('pointercancel', endPointer);
+    btn.addEventListener('lostpointercapture', endPointer);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('keydown', e => {
+      if (![' ', 'Enter'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.repeat || key !== null || pointer !== null) return;
+      const status = dockingStatus(state);
+      if (!status.villageId) return;
+      if (status.canDock) { suppressClick = false; voyage.dock(state, status.villageId); return; }
+      suppressClick = true;
+      if (beginApproach(status.villageId)) { key = e.key; refreshButton(); }
+    });
+    btn.addEventListener('keyup', e => {
+      if (![' ', 'Enter'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === key) releaseApproach();
+    });
+    btn.addEventListener('click', e => {
+      if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+      const status = dockingStatus(state);
+      if (status.canDock && status.villageId) voyage.dock(state, status.villageId);
+    });
+    btn.addEventListener('blur', releaseApproach);
+    addEventListener('blur', releaseApproach);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseApproach(); });
+    on('map:changed', releaseApproach);
+    on('dev:moved', releaseApproach);
+    on('dock:entered', ({ traveled, supplied }) => { releaseApproach(); btn.hidden = true; tab = 'muelle';
       note = !traveled ? '' : supplied ? 'La travesía consumió suministros y una franja del día.' : 'Llegaste sin suministros: el viaje tomó el doble y en el muelle lo notaron (−5 de Confianza).';
       render(); });
-    on('dock:left', () => { panel.hidden = true; btn.hidden = !state.nearPort; });
+    on('dock:left', () => { panel.hidden = true; refreshButton(); });
     panel.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tab) { tab = b.dataset.tab; note = ''; }
@@ -81,5 +160,6 @@ export default {
       if (act === 'install') { const r = upgrades.install(state, b.dataset.upgrade); if (r.ok) emit('notice', { text: 'Casco reforzado instalado' }); }
       render();
     });
-  }
+  },
+  update() { refreshButton(); }
 };

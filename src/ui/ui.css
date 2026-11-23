@@ -14,7 +14,12 @@ body{background:var(--night);color:var(--ink);font-family:"Iowan Old Style","Pal
 .notice{background:var(--night);color:var(--parchment);border:1px solid var(--parchment-edge);padding:8px 18px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;transition:opacity .4s;opacity:0}
 .notice.on{opacity:1}
 .bottom{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;min-width:0}
-.dock-btn{padding:10px 22px;font-size:16px}
+.dock-btn{position:relative;overflow:hidden;isolation:isolate;padding:10px 22px;font-size:16px;max-width:calc(100vw - 32px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dock-btn::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--dock-progress,0%);background:rgba(187,145,59,.23);z-index:-1;pointer-events:none}
+.dock-btn .dock-label{display:block}
+.dock-btn .dock-hint{display:block;margin-top:4px;font:13px/1.25 "Iowan Old Style",Georgia,serif;letter-spacing:0;opacity:.85}
+.dock-btn.approaching{border-color:var(--gold);box-shadow:0 2px 0 var(--parchment-edge),0 0 16px #e7b84a50}
+.dock-btn.ready::before{background:rgba(91,130,74,.22)}
 .panel{pointer-events:auto;width:min(620px,100%);max-height:62vh;overflow:auto;padding:14px 18px 16px;box-sizing:border-box}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--parchment-edge);padding-bottom:8px;margin-bottom:10px}
 .tabs button{font-family:var(--display)!important;font-weight:700;letter-spacing:.03em;background:none;border:1px solid transparent;border-radius:3px;padding:5px 12px;font-size:15px}

@@ -16,7 +16,7 @@ export function createState() {
     map: FIRST_MAP, act: 1,
     day: 1, slot: 0, season: 'primavera', weather: 'despejado',
     coins: 60,
-    boat: { x: start.x, z: start.z, heading: start.heading, speed: 0, turn: 0, course: null, hull: 100, upgrades: [] },
+    boat: { x: start.x, z: start.z, heading: start.heading, speed: 0, turn: 0, course: null, approach: null, hull: 100, upgrades: [] },
     hold: { capacity: 10, items: { supplies: 2 }, wet: {} },   // wet: unidades mojadas por la lluvia
     keyItems: [],
     shipyard: {}, // materiales ya entregados para cada mejora: { reinforced_hull: { oak_wood: 4 } }
@@ -32,5 +32,12 @@ export function createState() {
 const KEY = 'loch-morag-partida';
 export function save(state) { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; } }
 export function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.version === 2 ? s : null; } catch { return null; }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (!s || s.version !== 2) return null;
+    // Una pulsación mantenida nunca continúa al volver a abrir el juego.
+    if (s.boat.approach) Object.assign(s.boat, { speed: 0, turn: 0, course: null });
+    s.boat.approach = null;
+    return s;
+  } catch { return null; }
 }

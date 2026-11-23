@@ -57,7 +57,7 @@ Estado: ✓ hecho y comprobado · ◐ provisional · ○ pendiente.
 | Bodega con peso por bien | `sim/cargo.js` | Parche 2.B | ✓ |
 | Comercio | `sim/trade.js` | Parche 2.B | ✓ |
 | Confianza y niveles | `sim/trust.js` | Parche 2.D | ✓ |
-| Navegación | `sim/navigation.js` | GDD 2.A | ✓ sigue puntos de paso con giro suave |
+| Navegación | `sim/navigation.js` | GDD 2.A | ✓ sigue rutas; acercamiento al muelle mientras se mantiene pulsado y atraque solo junto al amarre |
 | Rutas | `sim/pathfind.js` | — | ✓ A* en grilla + suavizado: rodea islas, cabos y muelles con margen para el casco |
 | Travesías | `sim/voyage.js` | Parche 2.C | ✓ el consumo doble por mal tiempo espera al módulo de clima |
 | Encargos | `sim/quests.js` | Parche 3 | ✓ |
@@ -87,7 +87,7 @@ Estado: ✓ hecho y comprobado · ◐ provisional · ○ pendiente.
 | Tráfico de Loch Morag | `sim/traffic.js`, `world/traffic.js`, `world/harborBoats.js` | — | ✓ dos circuitos en agua profunda con prioridad para la jugadora |
 | Gaviotas | `world/gulls.js` | — | ✓ dos bandadas, posaderos y actividad diurna |
 | Rótulo de llegada | `ui/villageLabel.js` | — | ✓ línea que se dibuja y nombre y zoom suave dentro del radio de cada villa, con histéresis |
-| Panel del muelle | `ui/dockPanel.js` | GDD 6 | ✓ tres pestañas |
+| Panel del muelle | `ui/dockPanel.js` | GDD 6 | ✓ botón de acercamiento mantenido, atraque y tres pestañas |
 | Cierre de acto | `ui/actEnd.js` | Parche 3 | ✓ |
 | Sonido | `audio/sfx.js`, `audio/synth.js`, `sim/sound.js`, `data/sounds.js` | — | ✓ barco, clima, villas en estéreo y eventos. Mezcla y escucha de prueba en el panel D |
 
