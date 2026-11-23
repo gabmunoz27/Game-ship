@@ -20,7 +20,7 @@ const btn = (act, label, extra = '', on = false) => `<button data-act="${act}" $
 
 let selectedSound = 'casco';
 function audioControls() {
-  const sliders = Object.entries({ musica: 'Música', efectos: 'Efectos', ambiente: 'Ambiente' }).map(([bus, label]) =>
+  const sliders = Object.entries({ musica: 'Música', efectos: 'Efectos', ambiente: 'Ambiente', voces: 'Voces' }).map(([bus, label]) =>
     `<label class="dv-row">${label} <input type="range" min="0" max="100" data-volume="${bus}" value="${Math.round(ctxRef.audioLevels[bus]*100)}"></label>`).join('');
   const options = Object.entries(SOUNDS).map(([id,s]) => `<option value="${id}">${s.label}</option>`);
   for (const id of Object.keys(VILLAGE_SOUNDS)) options.push(`<option value="${id}">Paisaje de ${VILLAGES[id].name}</option>`);

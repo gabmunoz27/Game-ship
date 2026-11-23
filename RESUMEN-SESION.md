@@ -37,6 +37,8 @@ Arquitectura en cinco capas: `data/` (contenido) → `maps/` (forma del mapa, ma
 15. **Actividad en Port Dun** — Casas de dos pisos y de ladrillo, empedrado, plaza del ancla y cinco estibadores. El queche de dos mástiles comparte huella con navegación. Comparar `?sinIntro&villa=portDun` con `?sinIntro&villa=portDun&franja=2` para ver ventanas, turnos y gaviotas.
 16. **Dos barcos en el lago** — Velero y pesquero recorren circuitos separados. La simulación guarda su fase, frena al acercarse la jugadora y retrocede sobre el circuito cuando necesita darle espacio. Se ven con D → vista general.
 
+17. **Retratos y voces del prólogo** — `?intro` abre la escena. El primer toque habilita el sonido. Un toque o Espacio completa el texto y el siguiente avanza. Esc salta. El volumen de voces se ajusta en D → Sonido. Los retratos y grabaciones pueden incorporarse por separado. Las dos figuras usan tartanes generados en canvas.
+
 Arreglos de iOS que no hay que deshacer: `#ui` tiene `pointer-events:none`, así que cualquier cosa tocable necesita `pointer-events:auto`; la música usa `decodeAudioData` en lugar de `<audio>`.
 
 ## Decisiones provisionales (revisar)

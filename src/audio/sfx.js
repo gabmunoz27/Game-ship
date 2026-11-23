@@ -10,6 +10,7 @@ const cache = new Map(), buses = {}, towns = {}, beds = {};
 let ac, master, filter, echo, nextMix = 0, nextBoat = 0, nextBird = 0, voices = 0;
 // Prueba de sonido de la vista de desarrollador: suena por su propia salida (previewBus), sin pasar por los
 // volúmenes ni por el silencio, y mientras dura se apaga todo lo demás para oírla sola.
+let speaking = false;
 let preview = null, previewBus, previewLoopSrc = null, previousSpeed = 0, lastFlap = -10;
 const targets = new WeakMap();
 function target(param, value, fade = .35) {
@@ -79,7 +80,7 @@ function volumes(ctx) {
   if (!ac) return;
   target(master.gain, preview || ctx.music.isMuted() ? 0 : .8, preview ? .08 : .35);
   for (const id of ['barco','eventos']) target(buses[id].gain, levels.efectos);
-  for (const id of ['ambiente','villas']) target(buses[id].gain, levels.ambiente);
+  for (const id of ['ambiente','villas']) target(buses[id].gain, levels.ambiente * (speaking ? .42 : 1));
 }
 
 function start(ctx, context) {
@@ -140,6 +141,7 @@ function flap() {
 export default {
   id: 'sfx', label: 'Efectos y paisajes sonoros',
   init(ctx) {
+    on('voice:active', active => { speaking = active; volumes(ctx); });
     on('audio:ready', ({ ac }) => start(ctx, ac));
     on('music:muted', () => volumes(ctx));
     on('audio:volume', () => volumes(ctx));

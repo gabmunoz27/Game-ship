@@ -35,6 +35,7 @@ import cargoBar from './ui/cargoBar.js';
 import coins from './ui/coins.js';
 import weatherChip from './ui/weatherChip.js';
 import sfx from './audio/sfx.js';
+import voices from './audio/voices.js';
 import music from './audio/music.js';
 import soundButton from './ui/soundButton.js';
 import pickups from './ui/pickups.js';
@@ -51,7 +52,7 @@ const navigation = { id: 'navigation', label: 'Navegación', update: (ctx, dt) =
 const actsSys = { id: 'acts', label: 'Actos y salida del mapa', update: ctx => acts.update(ctx.state) };
 
 [{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, landmarks, water, boat, introScene, courseMarker, input,
-  uiRoot, questTracker, cargoBar, coins, weatherChip, music, sfx, introText, soundButton, pickups, villageLabel, notices, dockPanel, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
+  uiRoot, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
 
 const params = new URLSearchParams(location.search);
 const test = ['intro','dev','villa','mapa','debug','franja','clima'].some(k => params.has(k));

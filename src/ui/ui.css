@@ -148,3 +148,38 @@ body:has(.intro-film:not([hidden])) #ui { visibility:hidden }
 @keyframes quest-leave{to{opacity:0}}
 @media(max-width:600px){.quest-tracker{max-width:32vw}.quest-tracker ul{position:absolute;top:calc(100% + 4px);left:0;width:min(57vw,240px);box-sizing:border-box;padding:7px 10px;border:1px solid var(--parchment-edge);border-radius:12px;background:rgba(20,28,24,.88);font-size:12px}}
 @media(prefers-reduced-motion:reduce){.quest-tracker li,.quest-tracker li.finished{animation:none}}
+
+.intro-film[data-stage=waiting] { background:#050505 }
+.intro-start { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:inherit; font:inherit; background:none; border:0; padding:1em; cursor:pointer }
+.intro-film:not([data-stage=waiting]) .intro-start,
+.intro-film:not([data-stage=talk]) :is(.intro-portrait,.intro-caption strong) { display:none }
+.intro-film[data-stage=talk] .intro-caption {
+  --bust:min(30vw,36vh,250px); --inset:1.1em;
+  width:min(94%,760px); min-height:5.9em; padding:1.1em var(--inset) .65em;
+  border:3px double #bb9860; border-radius:7px;
+  background:
+    radial-gradient(circle at 7px 7px,#e3c684 1.5px,transparent 2.5px),
+    radial-gradient(circle at calc(100% - 7px) 7px,#e3c684 1.5px,transparent 2.5px),
+    repeating-linear-gradient(2deg,#32251e 0 3px,#362820 4px 6px);
+  box-shadow:inset 0 -4px #201711,0 4px 16px #0009;
+}
+.intro-caption strong { position:absolute; bottom:100%; left:var(--inset); transform:translateY(35%); padding:.1em .9em; border:2px solid #bb9860; border-radius:6px 6px 2px 2px; background:var(--speaker); color:#fff6db; font-size:.91em; letter-spacing:.045em }
+.intro-film[data-side=right] strong { left:auto; right:var(--inset) }
+.intro-portrait { display:none; position:absolute; width:var(--bust); height:calc(var(--bust)*1.18); bottom:38%; left:6px; pointer-events:none; border-bottom:3px double #bb9860; background:radial-gradient(ellipse at bottom,#a2885848,transparent 67%) }
+.intro-film[data-side=right] .intro-portrait { left:auto; right:6px }
+.intro-film[data-portrait=ready] .intro-portrait { display:block }
+.intro-film[data-side=right] { --slide:12px }
+.intro-portrait img { width:100%; height:100%; object-fit:contain; object-position:bottom; animation:portrait-in .22s ease-out, portrait-breathe 3s .22s ease-in-out infinite; transform-origin:bottom }
+.intro-film[data-complete] img { animation-play-state:running, paused }
+.intro-film[data-portrait=ready][data-side=left] .intro-caption { padding-left:calc(var(--bust) + 1em) }
+.intro-film[data-portrait=ready][data-side=right] .intro-caption { padding-right:calc(var(--bust) + 1em) }
+.intro-film[data-portrait=ready][data-side=left] strong { left:calc(var(--bust) + .8em) }
+.intro-film[data-portrait=ready][data-side=right] strong { right:calc(var(--bust) + .8em) }
+.intro-caption small b { visibility:hidden; color:#e7c883 }
+.intro-film[data-complete] small b { visibility:visible; animation:continue-blink 1.25s ease-in-out infinite alternate }
+@keyframes continue-blink { to { opacity:.25 } }
+@keyframes portrait-in { from { opacity:0; transform:translateX(var(--slide,-12px)) } }
+@keyframes portrait-breathe { 50% { transform:scaleY(1.009) } }
+@media (prefers-reduced-motion:reduce) {
+  .intro-film, .intro-film * { animation:none !important; transition:none !important }
+}

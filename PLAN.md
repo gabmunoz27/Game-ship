@@ -175,3 +175,5 @@ Todo pasa por `sim/dev.js` (con sus pruebas); el cajón es `ui/devPanel.js`. Par
 La partida nueva abre en Port Dun por la mañana. Ver o saltar la cinemática activa «Arenque para Glenmore» y carga dos arenques. Callum paga 25 monedas. Glenmore concede los 15 puntos habituales de un encargo y Port Dun suma 10 por el favor a Mairead. Esto habilita la carta al regresar con suministros.
 
 La partida normal se guarda al ocultar o cerrar la página una vez terminado el prólogo. Las partidas anteriores continúan su historia. Las direcciones de prueba abren partidas independientes. `?intro` fuerza la escena, `?sinIntro` permite jugar directamente. El botón del panel D abre la escena en otra pestaña.
+
+El prólogo usa nueve grabaciones opcionales y dos retratos transparentes. El guion vincula cada línea con su archivo y cada personaje con su placa. La simulación sigue el reloj de Web Audio durante la voz y espera un segundo al final de cada narración. Sin grabación usa los tiempos originales. Ewan comparte figura entre muelle y timón.

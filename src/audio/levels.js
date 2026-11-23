@@ -1,5 +1,5 @@
 // Preferencias del navegador, fuera de la partida guardada.
-export const levels = { musica: .55, efectos: .75, ambiente: .7 };
+export const levels = { musica: .55, efectos: .75, ambiente: .7, voces: .9 };
 for (const bus of Object.keys(levels)) {
   try {
     const raw = localStorage.getItem('lm-vol-' + bus), n = Number(raw);

@@ -52,20 +52,33 @@ function fadeOutAndWait(state, wait) {
   info.title = null; info.status = 'cambiando de mapa';
   timer = setTimeout(() => playNext(state), (FADE + wait) * 1000);
 }
+let speaking = false;
 let ducked = false;   // la prueba de sonido de la vista de desarrollador baja la música mientras suena
-const applyVolume = () => { if (master) master.gain.setTargetAtTime(muted || ducked ? 0 : levels.musica, ac.currentTime, ducked ? .08 : .3); };
+const applyVolume = () => { if (master) master.gain.setTargetAtTime(muted || ducked ? 0 : levels.musica * (speaking ? .38 : 1), ac.currentTime, ducked ? .08 : .3); };
 
 export default {
   id: 'music', label: 'Música',
   init(ctx) {
     muted = store.get('lm-music-muted') === '1';
-    const start = () => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && ctx.state.intro) ac = new AC();
+    const start = (automatic = false) => {
       if (started) return; started = true;
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { info.status = 'este navegador no tiene audio'; return; }
-      ac = new AC(); master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination); applyVolume();
-      ac.resume(); emit('audio:ready', { ac }); info.status = 'empieza en un momento';
+      if (!AC) { info.status = 'este navegador no tiene audio'; return; }
+      ac ??= new AC(); master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination); applyVolume();
+      ac.resume().catch(() => {}); emit('audio:ready', { ac, automatic: automatic === true }); info.status = 'empieza en un momento';
       timer = setTimeout(() => playNext(ctx.state), 2500);
     };
+    if (ac) {
+      const check = () => {
+        if (ac.state === 'running') start(true);
+        if (started) ac.removeEventListener('statechange', check);
+      };
+      ac.addEventListener('statechange', check);
+      queueMicrotask(check);
+    }
+    on('audio:unlock', () => { start(); if (ac?.state === 'suspended') ac.resume().catch(() => {}); });
+    on('voice:active', active => { speaking = active; applyVolume(); });
     addEventListener('pointerdown', start, { capture: true }); addEventListener('keydown', start, { capture: true });
     document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
     on('map:changed', () => { if (started && ac) fadeOutAndWait(ctx.state, 2); });

@@ -278,7 +278,14 @@ export const suites = {
       assert.equal(voyage.dock(skipped, 'portDun').ok, false);
       intro.finish(skipped);
       const s = fresh(); intro.begin(s);
-      intro.tick(s, 5); assert.equal(s.intro.line, 1);
+      intro.tick(s, 20); assert.equal(s.intro.stage, 'waiting');
+      intro.start(s);
+      intro.voiceClock(s.intro, 3, 8); assert.equal(intro.progress(s.intro), .375);
+      intro.advance(s); assert.equal(intro.progress(s.intro), 1);
+      intro.tick(s, 10); assert.equal(s.intro.line, 0);
+      intro.voiceClock(s.intro, 8, 8, true);
+      intro.tick(s, .9); assert.equal(s.intro.line, 0);
+      intro.tick(s, .11); assert.equal(s.intro.line, 1);
       intro.tick(s, 5); intro.tick(s, intro.walkTime);
       for (let line = 0; line < 7; line++) {
         assert.equal(s.intro.stage, 'talk'); assert.equal(s.intro.line, line);

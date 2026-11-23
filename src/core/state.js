@@ -3,6 +3,10 @@
 import { VILLAGES } from '../data/villages.js';
 import { getMap, FIRST_MAP } from '../maps/index.js';
 
+export function introState(stage = 'waiting', line = 0) {
+  return { stage, line, elapsed: 0, revealed: false, voiceDuration: 0, voiceTime: 0, voiceEnded: false, loading: false };
+}
+
 export function createState() {
   const start = getMap(FIRST_MAP).spawns.inicio;
   const villages = {};

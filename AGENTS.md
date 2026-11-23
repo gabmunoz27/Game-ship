@@ -35,6 +35,9 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Qué produce o necesita una villa, su personaje o su saludo | `src/data/villages.js` |
 | Materiales, costo o Confianza de una mejora | `src/data/upgrades.js` |
 | Guion, pasos y controles de la cinemática | `src/data/intro.js`, `src/sim/intro.js`, `src/ui/intro.js` |
+| Retrato, lado, color de placa y archivo de voz de cada línea | `src/data/intro.js`; presentación en `src/ui/intro.js` y `src/ui/ui.css` |
+| Precarga y reproducción de voces | `src/audio/voices.js`; bus `voces` en `src/audio/levels.js`, control en `src/ui/devPanel.js` |
+| Figuras y tartanes de ambos personajes (incluido Ewan al timón) | `src/world/ewan.js` |
 | Cámara de inicio y figuras de Ewan y Mairead | `src/world/intro.js`, `src/world/ewan.js`, `src/world/boat.js` |
 | Port Dun, botes y embarcaderos secundarios | `src/world/portDun.js`, huellas en `src/maps/lochMorag.js` y colisión en `src/maps/shared.js` |
 | Objetivos y lista de encargos del HUD | Textos en `src/data/quests.js`, progreso en `src/sim/quests.js`, panel en `src/ui/questTracker.js` y `src/ui/ui.css` |
@@ -89,6 +92,8 @@ Si un módulo falla, se apaga solo y el resto del juego sigue. La tecla M muestr
 ## Cómo se comunican: eventos
 
 Los módulos no se llaman entre sí. `sim/` cambia la partida y avisa con `emit('evento', datos)`; quien quiera, escucha con `on('evento', fn)` (en `src/core/events.js`).
+
+`intro:line` anuncia la línea activa (o el paso a una etapa sin voz), `intro:stop` corta la reproducción al terminar o saltar. `audio:unlock` permite reanudar el contexto desde el gesto inicial. `voice:active` indica si hay una voz en reproducción y regula música y ambiente.
 
 Eventos que existen: `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed`.
 

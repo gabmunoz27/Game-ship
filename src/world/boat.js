@@ -1,5 +1,6 @@
 import { returnTime } from '../sim/intro.js';
 import { makeEwan } from './ewan.js';
+import { loadEwan, createEwan } from './ewanModel.js';
 import * as THREE from 'three';
 import { on } from '../core/events.js';
 import { used } from '../sim/cargo.js';
@@ -10,7 +11,7 @@ const mat = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, flatSha
 const WOOD = '#8a5230', DARK = '#5b3520', DECK = '#cfa066', TEAL = '#2f7f86', RED = '#b5452c', CREAM = '#efe3c4', GOLD = '#e7b84a';
 const LAMP_DAY = new THREE.Color('#f3d9a0'), LAMP_NIGHT = new THREE.Color('#ffd27a');
 
-let boat, body, band, sailPivot, sail, pennant, tail, lanternPivot, lampCore, lampLight, skipper, head, crates = [];
+let skipperModel = null, boat, body, band, sailPivot, sail, pennant, tail, lanternPivot, lampCore, lampLight, skipper, head, crates = [];
 // Muelle amortiguado: persigue un objetivo con un poco de rebote.
 const spring = (k, c) => ({ x: 0, v: 0, step(target, dt) { this.v += ((target - this.x) * k - this.v * c) * dt; this.x += this.v * dt; return this.x; } });
 const roll = spring(42, 6.5), pitch = spring(38, 7), sailYaw = spring(16, 4.2), lampA = spring(22, 2.2), lampB = spring(22, 2.2), squash = spring(130, 11), nod = spring(60, 7);
@@ -76,6 +77,14 @@ function build() {
   skipper.position.set(-1.65, .96, 0);
   skipper.rotation.y = Math.PI / 2;
   body.add(skipper);
+  // Cuando carga el Ewan modelado en 3D, ocupa el lugar del de bloques (mismo grupo: mismo sitio, giro y visibilidad).
+  loadEwan().then(gltf => {
+    if (!gltf) return;
+    skipperModel = createEwan(gltf);
+    skipper.children.forEach(c => { c.visible = false; });
+    skipperModel.root.scale.setScalar(.82);
+    skipper.add(skipperModel.root);
+  });
 
   // Carga en cubierta: aparece según lo llena que vaya la bodega.
   [[1.25, .5, WOOD], [1.3, -.45, '#a8743c'], [-.55, .55, '#a8743c'], [-.6, -.5, WOOD]].forEach(([x, z, c], i) => {
@@ -129,6 +138,9 @@ export default {
     tail.rotation.y = -turn * .7 + Math.sin(t * 2.3) * .06 * (1 - sp);
     lanternPivot.rotation.set(lampA.step(-turn * .5 * sp, dt) - r, 0, lampB.step(-accel * .05, dt) - pi);
     skipper.rotation.x = -r * .8; head.rotation.z = nod.step(0, dt) * -.5; head.rotation.y = turn * .5;
+    if (skipperModel && skipper.visible) {
+      skipperModel.update(dt, 0, { look: { x: head.rotation.z, y: turn * .5 } });   // asiente y mira hacia el giro
+    }
 
     const night = ctx.night || 0;
     lampCore.material.color.lerpColors(LAMP_DAY, LAMP_NIGHT, night); lampLight.intensity = night * 22;
