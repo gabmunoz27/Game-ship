@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mapOf } from '../maps/index.js';
-// Agua pintada: color por profundidad, espuma en la orilla, y recibe las sombras del sol.
-const uniforms = { uDepth: { value: null }, uTime: { value: 0 } };
+import { createWaterReflection } from './waterReflection.js';
+// Agua pintada: profundidad, espuma, sombras y reflejos suaves que se ondulan con el viento.
+const uniforms = { uDepth: { value: null }, uTime: { value: 0 }, uWind: { value: 1 } };
 export default {
   id: 'water', label: 'Agua',
   build(ctx) {
@@ -14,10 +15,17 @@ export default {
     const depth = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
     depth.magFilter = depth.minFilter = THREE.LinearFilter; depth.needsUpdate = true; uniforms.uDepth.value = depth;
     const mat = new THREE.MeshLambertMaterial({ transparent: true });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIZE.w, SIZE.d).rotateX(-Math.PI / 2), mat);
+    mesh.name = 'Agua con reflejos';
+    const reflection = createWaterReflection(mesh);
+    mat.addEventListener('dispose', () => depth.dispose());
     mat.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms);
-      sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;');
-      sh.fragmentShader = `uniform sampler2D uDepth;uniform float uTime;varying vec3 vW;
+      Object.assign(sh.uniforms, uniforms, reflection);
+      sh.vertexShader = 'uniform mat4 uReflectionMatrix; varying vec4 vReflection; varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vW=(modelMatrix*vec4(transformed,1.)).xyz;
+        vReflection=uReflectionMatrix*vec4(vW,1.);`);
+      sh.fragmentShader = `uniform sampler2D uDepth;uniform sampler2D uReflection;
+        uniform float uTime;uniform float uWind;varying vec3 vW;varying vec4 vReflection;
         float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -35,10 +43,18 @@ export default {
         foam=max(foam,ring*step(.5,n)*.75);
         col=mix(col,vec3(1.),foam);
         diffuseColor.rgb=col;
-        diffuseColor.a=max(mix(.42,.95,smoothstep(0.,3.2,dep)),foam);`);
+        diffuseColor.a=max(mix(.42,.95,smoothstep(0.,3.2,dep)),foam);`)
+        .replace('#include <opaque_fragment>', `
+        vec2 reflectionUV=vReflection.xy/vReflection.w;
+        vec2 ripple=vec2(sin(vW.z*1.5+uTime*1.1+n*3.),cos(vW.x*.9+uTime*.8));
+        reflectionUV+=ripple*vec2(.0018,.0009)*uWind;
+        vec4 reflected=texture2D(uReflection,clamp(reflectionUV,vec2(.001),vec2(.999)));
+        float inBounds=step(0.,reflectionUV.x)*step(reflectionUV.x,1.)*step(0.,reflectionUV.y)*step(reflectionUV.y,1.);
+        float reflectionAmount=.36*smoothstep(.2,1.5,dep)*(1.-foam)*inBounds;
+        outgoingLight=mix(outgoingLight,reflected.rgb/max(reflected.a,.0001),reflectionAmount*reflected.a);
+        #include <opaque_fragment>`);
     };
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIZE.w, SIZE.d).rotateX(-Math.PI / 2), mat);
     mesh.receiveShadow = true; ctx.world.add(mesh);
   },
-  update(ctx) { uniforms.uTime.value = ctx.time; }
+  update(ctx) { uniforms.uTime.value = ctx.time; uniforms.uWind.value = ctx.wind || 1; }
 };
