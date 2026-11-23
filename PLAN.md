@@ -177,3 +177,5 @@ La partida nueva abre en Port Dun por la mañana. Ver o saltar la cinemática ac
 La partida normal se guarda al ocultar o cerrar la página una vez terminado el prólogo. Las partidas anteriores continúan su historia. Las direcciones de prueba abren partidas independientes. `?intro` fuerza la escena, `?sinIntro` permite jugar directamente. El botón del panel D abre la escena en otra pestaña.
 
 El prólogo usa nueve grabaciones opcionales y dos retratos transparentes. El guion vincula cada línea con su archivo y cada personaje con su placa. La simulación sigue el reloj de Web Audio durante la voz y espera un segundo al final de cada narración. Sin grabación usa los tiempos originales. Ewan comparte figura entre muelle y timón.
+
+Ewan y Mairead usan sus modelos de `public/models/ewan.glb` y `public/models/Mairead.glb`. Comparten las poses Mixamo de reposo y conversación en `world/characterModel.js`; cada figura tiene su propio esqueleto. Mairead permanece en el muelle y gesticula durante sus líneas. Si un modelo no carga, se conserva su figura de bloques.

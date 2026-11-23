@@ -5,38 +5,54 @@ import { dialogue } from '../data/intro.js';
 import { townFrame } from './townKit.js';
 import { makeEwan, makeMairead } from './ewan.js';
 import { loadEwan, createEwan } from './ewanModel.js';
+import { loadCharacter, createCharacter } from './characterModel.js';
 
 const ease = x => THREE.MathUtils.smoothstep(x, 0, 1);
 const aim = new THREE.Vector3(), helm = new THREE.Vector3();
-let ewan, mairead, P, camera, side, model = null;
+let ewan, mairead, P, camera, side, model = null, maireadModel = null, generation = 0;
 const last = new THREE.Vector3();
 
 export default {
   id: 'introScene', label: 'Ewan en el muelle',
   init(ctx) { camera = ctx.camera.clone(); },
   build(ctx) {
+    const build = ++generation;
+    model = maireadModel = null;
+    ewan = mairead = null;
     const map = mapOf(ctx.state), port = map.portOf('portDun');
     if (!port) return;
     P = townFrame(map, port);
     // La cámara mira desde un costado del muelle: así Ewan y Mairead se ven frente a frente y el barco queda detrás.
     side = [-14 * port.t[0] - 6 * port.n[0], -14 * port.t[1] - 6 * port.n[1]];
-    ewan = makeEwan(); mairead = makeMairead();
-    ewan.figure.scale.setScalar(1.3); mairead.scale.setScalar(1.45);
+    ewan = makeEwan(); mairead = new THREE.Group(); mairead.name = 'Mairead';
+    const fallback = makeMairead(); fallback.scale.setScalar(1.45); mairead.add(fallback);
+    ewan.figure.scale.setScalar(1.3);
     mairead.position.set(...P(-.45, -8.6));
+    mairead.rotation.y = Math.atan2(-port.n[0], -port.n[1]);
     mairead.visible = true; ewan.figure.visible = false;
     ctx.world.add(ewan.figure, mairead);
     // Ewan modelado en 3D (public/models/ewan.glb): cuando termina de cargar reemplaza a la figura de bloques.
-    model = null;
     const world = ctx.world;
     loadEwan().then(gltf => {
-      if (!gltf || ctx.world !== world) return;
+      if (!gltf || build !== generation) return;
       model = createEwan(gltf); model.root.scale.setScalar(1.05); model.root.visible = false;
       world.add(model.root);
     });
+    loadCharacter('models/Mairead.glb').then(gltf => {
+      if (!gltf || build !== generation) return;
+      const character = createCharacter(gltf);
+      character.root.scale.setScalar(1.05); // Misma altura de referencia que Ewan, pies sobre las tablas.
+      character.update(0, 0, { scratch: false });
+      mairead.add(character.root); fallback.visible = false; maireadModel = character;
+    }).catch(err => console.warn('No se pudo preparar Mairead; sigue la figura de bloques.', err));
   },
   update(ctx, dt = 0) {
     const i = ctx.state.intro;
     ctx.introCamera = null;
+    if (maireadModel) maireadModel.update(dt, 0, {
+      talking: i?.stage === 'talk' && dialogue[i.line]?.speaker === 'Mairead' && progress(i) < 1,
+      scratch: false
+    });
     if (!i) { if (ewan) ewan.figure.visible = false; if (model) model.root.visible = false; return; }
     const walk = ['waiting','black'].includes(i.stage) ? 0 : i.stage === 'walk' ? ease(i.elapsed / walkTime) : 1;
     const boarding = i.stage === 'return' ? 1 : i.stage === 'board' ? ease(i.elapsed / boardTime) : 0;

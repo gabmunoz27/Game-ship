@@ -38,6 +38,7 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Retrato, lado, color de placa y archivo de voz de cada línea | `src/data/intro.js`; presentación en `src/ui/intro.js` y `src/ui/ui.css` |
 | Precarga y reproducción de voces | `src/audio/voices.js`; bus `voces` en `src/audio/levels.js`, control en `src/ui/devPanel.js` |
 | Figuras y tartanes de ambos personajes (incluido Ewan al timón) | `src/world/ewan.js` |
+| Modelos 3D y poses de Ewan y Mairead | `src/world/characterModel.js`, `src/world/ewanModel.js`, `public/models/ewan.glb`, `public/models/Mairead.glb` |
 | Cámara de inicio y figuras de Ewan y Mairead | `src/world/intro.js`, `src/world/ewan.js`, `src/world/boat.js` |
 | Port Dun, botes y embarcaderos secundarios | `src/world/portDun.js`, huellas en `src/maps/lochMorag.js` y colisión en `src/maps/shared.js` |
 | Objetivos y lista de encargos del HUD | Textos en `src/data/quests.js`, progreso en `src/sim/quests.js`, panel en `src/ui/questTracker.js` y `src/ui/ui.css` |
