@@ -27,7 +27,7 @@ export function goTo(state, mapId, spotId) {
   state.map = mapId; state.docked = null; state.nearExit = null;
   if (state.nearPort) { state.nearPort = null; emit('dock:near', { villageId: null }); }
   if (state.nearVillage) { state.nearVillage = null; emit('port:near', { villageId: null }); }
-  Object.assign(state.boat, { x, z, speed: 0, turn: 0, course: null, approach: null, heading: spot.heading ?? state.boat.heading });
+  Object.assign(state.boat, { x, z, speed: 0, turn: 0, course: null, approach: null, helm: null, heading: spot.heading ?? state.boat.heading });
   if (wasDocked) emit('dock:left', { villageId: wasDocked });
   if (from !== mapId) emit('map:changed', { from, to: mapId, dev: true });
   emit('dev:moved', { map: mapId, spot: spotId });

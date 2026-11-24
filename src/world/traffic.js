@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TRAFFIC } from '../data/vessels.js';
+import { condition } from '../sim/vessels.js';
 import { fishingBoat } from './harborBoats.js';
 import { box, cyl } from './townKit.js';
 
@@ -31,7 +33,10 @@ export default {
       root.position.set(boat.x,.12+.05*Math.sin(ctx.time*1.6+i),boat.z);
       const delta=boat.heading-root.rotation.y;
       root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*4);
-      hull.rotation.z=.045*Math.sin(ctx.time*1.5+i)+.04*Math.sin(root.rotation.y);
+      const damage = condition(ctx.state, { ...TRAFFIC[i], id: `traffic:${TRAFFIC[i].id}` });
+      const wreck = damage.hp === 0, since=(ctx.state.collisionTime || 0)-damage.hitTime;
+      const recoil=Math.sin(since*14)*Math.exp(-since*4)*.18;
+      hull.rotation.z=(wreck ? .22 : 0)+recoil+.045*Math.sin(ctx.time*1.5+i)+.04*Math.sin(root.rotation.y);
       if(sail) sail.rotation.y=Math.PI/2+.48*Math.sin(root.rotation.y);
       model.timer-=dt;
       if (boat.speed>.25 && model.timer<=0) {

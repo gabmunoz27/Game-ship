@@ -1,4 +1,6 @@
 import * as intro from '../src/sim/intro.js';
+import { inputChecks } from './inputControls.js';
+import { helmChecks, collisionChecks } from './helmCollisions.js';
 import { waterReflectionChecks } from './waterReflection.js';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -44,6 +46,9 @@ const arrive = (s, id) => {
 const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
+  'world/controles': inputChecks,
+  'sim/timón manual': helmChecks,
+  'sim/choques de barcos': collisionChecks,
   'world/reflejos del agua': waterReflectionChecks,
   'sonido': [
     ['la escucha de prueba acepta sonidos y villas y acota los volúmenes', () => {
@@ -449,7 +454,7 @@ export const suites = {
         }
       }
     }],
-    ['ceden espacio, reanudan la marcha y conservan su posición al guardar', () => {
+    ['ceden el paso sin teletransportarse, reanudan y conservan posición al guardar', () => {
       const s=fresh();
       delete s.traffic;
       stepTraffic(s,.1);
@@ -457,7 +462,7 @@ export const suites = {
         for (let j=0;j<90;j++) {
           moveTo(s,b.x,b.z);
           stepTraffic(s,.05);
-          assert.ok(Math.hypot(b.x-s.boat.x,b.z-s.boat.z)>=6.5);
+          assert.ok(Math.hypot(b.x-s.boat.x,b.z-s.boat.z)<.01);
           assert.ok(lake.navigable(b.x,b.z));
         }
         const phase=b.phase;

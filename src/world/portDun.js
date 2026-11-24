@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { buildPortDetails } from './portDetails.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mapOf } from '../maps/index.js';
 import { fishingBoat } from './harborBoats.js';
 import { anchorMonument, buildStreets, portHouses } from './portStreets.js';
 import { person, placePeople, animatePeople, house, lampPost, lightUp, mat, box, cyl, townFrame } from './townKit.js';
 
-let moored = [], workers = [], deckPoint;
+let moored = [], workers = [], deckPoint, updateLights;
 // Se agrupan las piezas inmóviles por material para dibujar el pueblo en pocas llamadas.
 function batch(group) {
   group.updateMatrixWorld(true);
@@ -26,7 +27,7 @@ function batch(group) {
 export default {
   id: 'portDun', label: 'Puerto pesquero de Port Dun',
   build(ctx) {
-    moored = []; workers = [];
+    moored = []; workers = []; updateLights = null;
     const map = mapOf(ctx.state), port = map.portOf('portDun');
     if (!port) return;
     const P = townFrame(map,port), town = new THREE.Group();
@@ -84,6 +85,7 @@ export default {
         const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints([ropeStart,ropeEnd]),new THREE.LineBasicMaterial({color:'#b39872'}));
         ctx.world.add(cord);
         place(cyl(.09,.11,2.2,6,'#604935'),u-piece.side*(width/2+.44),v-depth*.33,-.28);
+        boat.userData.damageId = `${ctx.state.map}:${port.village}:${port.waterfront.indexOf(piece)}`;
         moored.push(boat); continue;
       }
       place(box(width,.22,depth,'#89694c'),u,v,.59);
@@ -95,15 +97,19 @@ export default {
       }
       for(const x of [-1,1]) for(const z of [-1,1]) place(cyl(.13,.15,3,6,'#584334'),u+x*(width/2-.15),v+z*(depth/2-.15),-.56);
     }
+    updateLights = buildPortDetails(ctx, town, place, P);
     batch(town); ctx.world.add(town);
   },
   update(ctx) {
-    lightUp(ctx.night);
+    lightUp(ctx.night); updateLights?.(ctx.night);
     animatePeople(workers, deckPoint, ctx.time, ctx.night);
     moored.forEach((g,i) => {
       const phase=ctx.time*1.35+i*1.7;
+      const damage=ctx.state.vesselDamage?.[g.userData.damageId];
+      const since=(ctx.state.collisionTime || 0)-(damage?.hitTime ?? -100);
+      const recoil=Math.sin(since*14)*Math.exp(-since*4)*.18;
       g.position.y=.08+.055*Math.sin(phase);
-      g.rotation.x=.025*Math.sin(phase*.93); g.rotation.z=.045*Math.cos(phase);
+      g.rotation.x=.025*Math.sin(phase*.93); g.rotation.z=(damage?.hp===0?.18:0)+recoil+.045*Math.cos(phase);
     });
   }
 };

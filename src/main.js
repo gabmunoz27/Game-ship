@@ -1,5 +1,6 @@
 import questTracker from './ui/questTracker.js';
 import traffic from './world/traffic.js';
+import vesselDamage from './world/vesselDamage.js';
 import gulls from './world/gulls.js';
 import { stepTraffic } from './sim/traffic.js';
 import portDun from './world/portDun.js';
@@ -51,7 +52,7 @@ import moduleStatus from './ui/moduleStatus.js';
 const navigation = { id: 'navigation', label: 'Navegación', update: (ctx, dt) => step(ctx.state, dt) };
 const actsSys = { id: 'acts', label: 'Actos y salida del mapa', update: ctx => acts.update(ctx.state) };
 
-[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, landmarks, water, boat, introScene, courseMarker, input,
+[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, landmarks, water, boat, vesselDamage, introScene, courseMarker, input,
   uiRoot, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
 
 const params = new URLSearchParams(location.search);

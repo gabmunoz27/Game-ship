@@ -44,6 +44,9 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Objetivos y lista de encargos del HUD | Textos en `src/data/quests.js`, progreso en `src/sim/quests.js`, panel en `src/ui/questTracker.js` y `src/ui/ui.css` |
 | Casas, empedrado, ancla y estibadores de Port Dun | `src/world/portStreets.js`, `src/world/portDun.js` y animación en `src/world/townKit.js` |
 | Gaviotas y modelos de los botes | `src/world/gulls.js` y `src/world/harborBoats.js` |
+| Controles del barco y cámara con botón central | `src/world/input.js`, `src/world/scene.js`, `src/sim/navigation.js` |
+| Choques, bloques de casco y efectos de daño | `src/data/vessels.js`, `src/sim/vessels.js`, `src/world/vesselDamage.js` |
+| Faroles, resplandor y cercas de Port Dun | `src/world/portDetails.js` |
 | Rutas y prioridad de paso del tráfico | `src/sim/traffic.js`, estado en `src/core/state.js` y dibujo en `src/world/traffic.js` |
 | Encargos (misiones) | `src/data/quests.js` y `src/sim/quests.js` |
 | Precios de compra y venta (70 %, 140 %…) | `src/data/goods.js` (constantes) y `src/sim/trade.js` |
@@ -97,7 +100,7 @@ Los módulos no se llaman entre sí. `sim/` cambia la partida y avisa con `emit(
 
 `intro:line` anuncia la línea activa (o el paso a una etapa sin voz), `intro:stop` corta la reproducción al terminar o saltar. `audio:unlock` permite reanudar el contexto desde el gesto inicial. `voice:active` indica si hay una voz en reproducción y regula música y ambiente.
 
-Eventos que existen: `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed`.
+Eventos que existen: `vessel:hit` `controls:release` `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed`.
 
 El HUD de encargos escucha `quest:accepted`, `quest:completed`, `cargo:changed`, `cargo:added`, `trade:done` y `map:changed`. El tráfico se actualiza con el paso de simulación.
 
@@ -110,7 +113,7 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 ## Antes de dar un cambio por bueno
 
 1. `npm run verify` dice "Todo en orden.". Si cambias una regla, ajusta o suma su prueba en `verify/suites.js`.
-2. `npm run dev` y míralo en el navegador. Con D (o tocando las monedas) se abre la vista de desarrollador para saltar a cualquier lugar, hora o clima.
+2. `npm run dev` y míralo en el navegador. Con F2 (o tocando las monedas) se abre la vista de desarrollador para saltar a cualquier lugar, hora o clima.
 3. Haz un commit con un mensaje en español que diga qué cambió y por qué.
 
 ## Cosas que no hay que hacer

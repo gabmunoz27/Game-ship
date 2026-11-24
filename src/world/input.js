@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { plotCourse } from '../sim/navigation.js';
-import { emit } from '../core/events.js';
+import { plotCourse, setHelm } from '../sim/navigation.js';
+import { emit, on } from '../core/events.js';
 // Traduce un clic en la pantalla a un punto del agua y pide el rumbo a la simulación.
 const REASONS = { 'sin-agua': 'Ahí no hay agua navegable', 'sin-ruta': 'No hay paso por agua hasta ahí' };
 export default {
-  id: 'input', label: 'Clic o arrastre para trazar rumbo',
+  id: 'input', label: 'Rumbo, teclado y cámara cercana',
   init(ctx) {
     const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
     // Un clic traza el rumbo; si mantienes pulsado y arrastras, el barco sigue al dedo.
@@ -18,10 +18,46 @@ export default {
       if (res.ok) started = true;
       if (!quiet && !res.ok && REASONS[res.reason]) emit('notice', { text: REASONS[res.reason] });
     };
-    let held = false, last = 0;
-    ctx.canvas.addEventListener('pointerdown', e => { if (!e.isPrimary) return; started = false; held = true; aim(e, false); });
-    ctx.canvas.addEventListener('pointermove', e => { if (held && e.isPrimary && e.timeStamp - last > 90) { last = e.timeStamp; aim(e, true); } });
-    addEventListener('pointerup', e => { if (e.isPrimary) held = false; });
-    addEventListener('pointercancel', e => { if (e.isPrimary) held = false; });
+    const keys = new Set();
+    const controls = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
+    const blocked = e => e.metaKey || e.ctrlKey || e.altKey || ctx.state.intro || ctx.state.docked || ctx.cam.free
+      || ctx.devOpen || ctx.transitioning || e.target?.closest?.('input,textarea,select,button,[contenteditable="true"],[role="dialog"]');
+    const send = () => setHelm(ctx.state, Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown')),
+      Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')), keys.has('Space'));
+    const reset = () => { keys.clear(); setHelm(ctx.state); held = false; pan = null; ctx.cam.panning = false; };
+    addEventListener('keydown', e => {
+      if (!controls.has(e.code) || blocked(e)) return;
+      e.preventDefault(); keys.add(e.code); send();
+    });
+    addEventListener('keyup', e => { if (keys.delete(e.code)) { e.preventDefault(); send(); } });
+    addEventListener('blur', reset);
+    document.addEventListener('focusin', e => { if (e.target.closest?.('input,textarea,select,button,[contenteditable="true"]')) reset(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+    for (const event of ['dock:entered','map:changed','dev:moved','intro:step','controls:release']) on(event, reset);
+    let held = false, last = 0, pan = null;
+    ctx.canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+    ctx.canvas.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || ctx.state.intro || ctx.devOpen) return;
+      if (e.button === 1) {
+        e.preventDefault(); held = false; pan = [e.clientX, e.clientY]; ctx.cam.panning = true;
+        ctx.canvas.setPointerCapture(e.pointerId); return;
+      }
+      if (e.button !== 0 || ctx.cam.free) return;
+      keys.clear(); setHelm(ctx.state); started = false; held = true; aim(e, false);
+      ctx.canvas.setPointerCapture(e.pointerId);
+    });
+    ctx.canvas.addEventListener('pointermove', e => {
+      if (pan) {
+        const r = ctx.canvas.getBoundingClientRect();
+        const span = (ctx.camera.top - ctx.camera.bottom) / ctx.camera.zoom;
+        ctx.cam.pan.x -= (e.clientX - pan[0]) * span / r.height;
+        ctx.cam.pan.z -= (e.clientY - pan[1]) * span / r.height / .819;
+        ctx.cam.pan.clampLength(0, ctx.cam.panLimit);
+        pan = [e.clientX, e.clientY];
+      } else if (held && e.isPrimary && e.timeStamp - last > 90) { last = e.timeStamp; aim(e, true); }
+    });
+    const release = () => { held = false; pan = null; ctx.cam.panning = false; };
+    addEventListener('pointerup', release); addEventListener('pointercancel', release);
+    ctx.canvas.addEventListener('lostpointercapture', release);
   }
 };

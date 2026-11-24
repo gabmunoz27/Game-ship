@@ -13,7 +13,7 @@ export default {
       for (let i = 0; i < n; i++) arr.set([C.r, C.g, C.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g; };
     const cone = (r, h, y) => paint(new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), '#ffffff');
     const geo = mergeGeometries([paint(new THREE.CylinderGeometry(.18, .26, 1.3, 5).translate(0, .65, 0), '#8a6a4a'), cone(1.55, 2.6, 2.3), cone(1.2, 2.3, 3.6), cone(.82, 2.1, 4.9)]);
-    const rnd = seeded(37), items = [], tones = ['#435e4e', '#506a52', '#3d594f', '#617454', '#40584b', '#73805b'];
+    const rnd = seeded(37), items = [], tones = ['#315f3d', '#426e41', '#2e5741', '#577e40', '#36593d', '#718b41'];
     for (let n = 0; n < 14000 && items.length < 1700; n++) {
       const x = (rnd() - .5) * (SIZE.w - 6), z = (rnd() - .5) * (SIZE.d - 6), d = shoreDist(x, z);
       if (d < beachWidth(x, z) + 6 || portFactor(x, z) < .7 || noise(x * .045 + 20, z * .045) < .27) continue;

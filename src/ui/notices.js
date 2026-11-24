@@ -4,7 +4,7 @@ export default {
   id: 'notices', label: 'Avisos',
   init(ctx) {
     const tip = document.createElement('div'); tip.className = 'tip scroll';
-    tip.innerHTML = 'Haz clic en el agua para trazar el rumbo.<small>Rueda del mouse para acercar o alejar · D abre la vista de desarrollador</small>';
+    tip.innerHTML = 'WASD / flechas: timón y avance · Espacio: acelerar.<small>Clic: rumbo · Arrastra con botón central: cámara · Rueda: zoom · F2: desarrollador</small>';
     const note = document.createElement('div'); note.className = 'notice';
     ctx.ui.mid.append(note); ctx.ui.bottom.prepend(tip);
     let timer = 0;

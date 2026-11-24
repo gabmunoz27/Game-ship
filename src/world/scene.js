@@ -35,7 +35,7 @@ export default {
     camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
     const world = new THREE.Group(); world.name = 'mapa'; scene.add(world);   // aquí va todo lo que cambia con el mapa
     // ctx.cam: zoom (h = alto visible), límites, y cámara libre (free) que mira a cam.target en vez de al barco. La usa la vista de desarrollador.
-    cam = { h: 72, min: 30, max: 95, free: false, target: new THREE.Vector3(), apply: () => resize(canvas) };
+    cam = { h: 72, min: 30, max: 95, free: false, pan: new THREE.Vector3(), panLimit: 18, panning: false, target: new THREE.Vector3(), apply: () => resize(canvas) };
     Object.assign(ctx, { cam, cameraFocus: focus, scene, world, camera, renderer, lights: { sun, hemi }, sunDir: SUN_DIR.clone(), night: 0 });
     focus.set(ctx.state.boat.x, 0, ctx.state.boat.z);
     finish = createFinish(renderer, scene, camera);
@@ -46,9 +46,15 @@ export default {
   update(ctx, dt) {
     // Cerca de un muelle la cámara se corre hacia el pueblo para que se vea entero.
     const s = ctx.state, port = s.nearVillage && mapOf(s).portOf(s.nearVillage);
-    if (ctx.snapCamera) { focus.set(s.boat.x, 0, s.boat.z); ctx.snapCamera = false; }
+    if (ctx.snapCamera) { focus.set(s.boat.x, 0, s.boat.z); cam.pan.set(0, 0, 0); ctx.snapCamera = false; }
     goal.set(s.boat.x, 0, s.boat.z);
     if (port && !cam.free) { const c = port.center || port.land, k = port.camShift || .5; goal.x += (c[0] - goal.x) * k; goal.z += (c[1] - goal.z) * k; }
+    if (!cam.free) {
+      if (!cam.panning) cam.pan.multiplyScalar(Math.exp(-dt * 1.4));
+      goal.add(cam.pan);
+      const dx = goal.x - s.boat.x, dz = goal.z - s.boat.z, distance = Math.hypot(dx, dz);
+      if (distance > cam.panLimit) goal.set(s.boat.x + dx / distance * cam.panLimit, 0, s.boat.z + dz / distance * cam.panLimit);
+    }
     if (cam.free) { goal.copy(cam.target); focus.copy(goal); }   // cámara libre: sin retraso, así arrastrar se siente pegado al dedo
     else focus.lerp(goal, Math.min(1, dt * (port ? 1.2 : 2.5)));
     const targetZoom = port && !cam.free ? 1.13 : 1;

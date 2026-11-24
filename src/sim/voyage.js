@@ -25,7 +25,7 @@ export function dock(state, villageId) {
     if (!supplied) trust.add(state, villageId, -trust.LATE_PENALTY);
   }
   state.docked = state.lastPort = villageId;
-  Object.assign(state.boat, { speed: 0, turn: 0, course: null, approach: null });
+  Object.assign(state.boat, { speed: 0, turn: 0, course: null, approach: null, helm: null });
   emit('dock:entered', { villageId, traveled, supplied });
   return { ok: true, traveled, supplied };
 }

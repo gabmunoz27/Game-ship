@@ -92,7 +92,7 @@ function act(a, d) {
   if (open) draw();
 }
 
-function toggle(force) { open = force ?? !open; el.hidden = !open; if (open) draw(); }
+function toggle(force) { open = force ?? !open; el.hidden = !open; ctxRef.devOpen = open; if (open) { emit('controls:release'); draw(); } }
 
 /** Cámara libre: arrastrar mueve la cámara (no el barco) y dos dedos acercan o alejan. */
 function freeCamera(ctx) {
@@ -123,7 +123,7 @@ export default {
     ctxRef = ctx;
     el = document.createElement('aside'); el.className = 'dev-panel'; el.hidden = true;
     el.innerHTML = `<header><b>Vista de desarrollador</b><button data-close aria-label="Cerrar">×</button></header>
-      <p class="dv-hint">D (o º) abre y cierra · en el celular, toca las monedas</p><div class="dv-body"></div>`;
+      <p class="dv-hint">F2 (o º) abre y cierra · en el celular, toca las monedas</p><div class="dv-body"></div>`;
     document.getElementById('app').append(el);
     el.addEventListener('input', e => {
       if (e.target.dataset.volume) dev.setAudioVolume(e.target.dataset.volume, Number(e.target.value)/100);
@@ -132,7 +132,7 @@ export default {
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-close')) return toggle(false); if (b.dataset.act) act(b.dataset.act, b.dataset); });
     addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
-      if (['d', 'º', '`'].includes(e.key.toLowerCase())) toggle(); if (e.key === 'Escape' && open) toggle(false); });
+      if (['f2', 'º', '`'].includes(e.key.toLowerCase())) toggle(); if (e.key === 'Escape' && open) toggle(false); });
     // Tocar (o hacer clic en) el contador de monedas abre y cierra el panel. Mantener apretado no sirve en iOS: sale la lupa.
     const coins = ctx.ui.top.querySelector('.coins');
     if (coins) { coins.classList.add('dv-trigger'); coins.setAttribute('role', 'button'); coins.setAttribute('aria-label', 'Abrir la vista de desarrollador'); coins.addEventListener('click', () => toggle()); }

@@ -15,16 +15,16 @@ export default {
       return [x, height(x, z), z];
     };
     const pos = [], col = [], indices = [], C = new THREE.Color();
-    const moss = new THREE.Color('#737e55'), grass = new THREE.Color('#89916a');
-    const earth = new THREE.Color('#8d8066'), sand = new THREE.Color('#b6aa8b');
-    const slate = new THREE.Color('#626c70'), deep = new THREE.Color('#294a50');
+    const moss = new THREE.Color('#62813e'), grass = new THREE.Color('#9bb451');
+    const earth = new THREE.Color('#a49369'), sand = new THREE.Color('#c9b88a');
+    const slate = new THREE.Color('#556480'), deep = new THREE.Color('#265267');
     const smooth = THREE.MathUtils.smoothstep;
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
       const [x, y, z] = pt(i, j), patch = noise(x * .035, z * .035);
       // Pendiente de la misma superficie usada por el mapa, sin ruido por cara.
       const slope = Math.hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2;
       C.copy(moss).lerp(grass, smooth(patch, .25, .75));
-      C.lerp(earth, smooth(noise(x * .065 + 31, z * .065 - 17), .48, .78) * .8);
+      C.lerp(earth, smooth(noise(x * .065 + 31, z * .065 - 17), .48, .78) * .45);
       C.lerp(slate, smooth(slope, .55, 1.3) * smooth(y, 1, 3));
       const coast = (1 - smooth(shoreDist(x, z), 5, 13)) * (1 - smooth(y, .6, 2));
       C.lerp(sand, coast);

@@ -89,7 +89,7 @@ Estado: ✓ hecho y comprobado · ◐ provisional · ○ pendiente.
 | Rótulo de llegada | `ui/villageLabel.js` | — | ✓ línea que se dibuja y nombre y zoom suave dentro del radio de cada villa, con histéresis |
 | Panel del muelle | `ui/dockPanel.js` | GDD 6 | ✓ botón de acercamiento mantenido, atraque y tres pestañas |
 | Cierre de acto | `ui/actEnd.js` | Parche 3 | ✓ |
-| Sonido | `audio/sfx.js`, `audio/synth.js`, `sim/sound.js`, `data/sounds.js` | — | ✓ barco, clima, villas en estéreo y eventos. Mezcla y escucha de prueba en el panel D |
+| Sonido | `audio/sfx.js`, `audio/synth.js`, `sim/sound.js`, `data/sounds.js` | — | ✓ barco, clima, villas en estéreo y eventos. Mezcla y escucha de prueba en el panel F2 |
 
 ## Orden de construcción
 
@@ -149,7 +149,7 @@ Los módulos de `world/` que dependen del mapa se arman en `build(ctx)` dentro d
 
 ## Vista de desarrollador
 
-Para ver todo sin jugar hasta ahí. Se abre con **D** (o º), tocando el contador de monedas o agregando `?dev` a la dirección.
+Para ver todo sin jugar hasta ahí. Se abre con **F2** (o º), tocando el contador de monedas o agregando `?dev` a la dirección.
 
 - **Ir a:** salta a cualquier villa, salida o llegada de cualquier mapa.
 - **Cámara:** vista general del mapa, cámara libre (arrastrar para recorrer, rueda o pellizco para acercar, el barco no se mueve), volver al barco y ocultar la interfaz para capturas.
@@ -174,7 +174,7 @@ Todo pasa por `sim/dev.js` (con sus pruebas); el cajón es `ui/devPanel.js`. Par
 
 La partida nueva abre en Port Dun por la mañana. Ver o saltar la cinemática activa «Arenque para Glenmore» y carga dos arenques. Callum paga 25 monedas. Glenmore concede los 15 puntos habituales de un encargo y Port Dun suma 10 por el favor a Mairead. Esto habilita la carta al regresar con suministros.
 
-La partida normal se guarda al ocultar o cerrar la página una vez terminado el prólogo. Las partidas anteriores continúan su historia. Las direcciones de prueba abren partidas independientes. `?intro` fuerza la escena, `?sinIntro` permite jugar directamente. El botón del panel D abre la escena en otra pestaña.
+La partida normal se guarda al ocultar o cerrar la página una vez terminado el prólogo. Las partidas anteriores continúan su historia. Las direcciones de prueba abren partidas independientes. `?intro` fuerza la escena, `?sinIntro` permite jugar directamente. El botón del panel F2 abre la escena en otra pestaña.
 
 El prólogo usa nueve grabaciones opcionales y dos retratos transparentes. El guion vincula cada línea con su archivo y cada personaje con su placa. La simulación sigue el reloj de Web Audio durante la voz y espera un segundo al final de cada narración. Sin grabación usa los tiempos originales. Ewan comparte figura entre muelle y timón.
 
@@ -185,3 +185,11 @@ Ewan y Mairead usan sus modelos de `public/models/ewan.glb` y `public/models/Mai
 El terreno comparte vértices y mezcla musgo, tierra y arena con normales suaves; los acantilados conservan sus planos. La paleta del bosque, roca y agua acompaña la nueva luz de mañana, tarde y noche. `world/finish.js` añade oclusión ambiental de contacto con 16 muestras y resolución limitada a 960 píxeles en el lado mayor, seguida de salida ACES; los buffers de color se limitan a cuatro millones de píxeles; conserva la cámara ortográfica y admite la perspectiva de la introducción. El pase de contacto excluye transparencias y no vuelve a renderizar los reflejos. Esta primera prueba no añade texturas, bloom ni desenfoque.
 
 Los reflejos restauran el viewport del render target activo, sin sustituirlo por el del canvas. Esto evita que el agua se amplíe y tape el puerto cuando el compositor reduce la resolución en pantallas Retina. `verify/waterReflection.js` cubre destinos de distinta resolución, cámara perspectiva, render directo y restauración ante errores.
+
+## Timón, choques y Port Dun
+
+- WASD y flechas: W/arriba avanza, S/abajo retrocede, A/D e izquierda/derecha giran. Espacio acelera (14 frente a 9 unidades/s), con inercia. Pulsar teclas sustituye el rumbo por clic; al soltar frena. F2 o º abre el panel de desarrollador, para dejar D al timón. Los controles se liberan al ocultar la página, abrir paneles, iniciar el prólogo, atracar o cambiar de mapa.
+- Arrastrar con botón central desplaza la cámara hasta 18 unidades del barco; al soltar regresa suavemente. La cámara libre del desarrollador conserva su funcionamiento.
+- `data/vessels.js` define resistencia y tamaños; `sim/vessels.js` resuelve contactos con cascos orientados y barrido del movimiento. Los botes pequeños tienen 3 bloques, medianos 5 y el queche 8. Un impacto (velocidad mínima 0,7) quita un bloque; el contacto sostenido no vuelve a dañar hasta separarse. Hay frenado y rebote; no se atraviesan barcos. El tráfico cede el paso sin teletransportarse y queda detenido al agotar su casco. Los barcos amarrados conservan su amarre. No hay hundimiento ni daño al barco del jugador en esta primera versión.
+- La vida se guarda en `vesselDamage`. `world/vesselDamage.js` dibuja bloques, fisuras, humo y llamas al quedar un tercio o menos de casco. El daño no se reinicia al cambiar de mapa.
+- Regresan los verdes vivos, pizarra azulada y agua azul verdosa, manteniendo el suelo suave y la corrección de reflejos. Port Dun añade cercas de jardín, rejas, halos en ventanas y faroles, y cuatro luces cálidas de corto alcance por la noche.

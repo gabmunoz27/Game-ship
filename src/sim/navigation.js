@@ -2,11 +2,20 @@
 import { mapOf } from '../maps/index.js';
 import { VILLAGES } from '../data/villages.js';
 import { findPath, clearLine } from './pathfind.js';
+import { blocksVesselMotion, tickContacts } from './vessels.js';
 import { emit } from '../core/events.js';
 
 const MAX_SPEED = 9, TURN_RATE = 1.9, TURN_EASE = 5, WAYPOINT = 4.5;
 const APPROACH_SPEED = 4, BERTH_RADIUS = .35, BERTH_ANGLE = .12;
 const norm = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+/** Entrada del timón; la interfaz nunca mueve directamente el barco. */
+export function setHelm(state, throttle = 0, steer = 0, boost = false) {
+  if (state.intro || state.docked) { state.boat.helm = null; return; }
+  const active = throttle || steer || boost;
+  if (active && !state.boat.helm) cancelCourse(state);
+  state.boat.helm = active ? { throttle: Math.max(-1, Math.min(1, throttle)), steer: Math.max(-1, Math.min(1, steer)), boost: !!boost } : null;
+}
 
 /** Estar en el radio de una villa permite acercarse; atracar exige alcanzar su amarre. */
 export function canDock(state, villageId) {
@@ -46,7 +55,7 @@ export function startApproach(state, villageId) {
     && clearLine(map, b.x, b.z, ...p.berth);
   const path = finalLeg ? [] : findPath(map, [b.x, b.z], p.dock);
   if (!path || !clearLine(map, ...p.dock, ...p.berth)) return { ok: false, reason: 'sin-ruta' };
-  cancelCourse(state);
+  cancelCourse(state); b.helm = null;
   b.speed = b.turn = 0;
   b.approach = { villageId, map: state.map, path: [...path, [...p.berth]] };
   return { ok: true };
@@ -67,6 +76,7 @@ function stepApproach(state, dt) {
     const k = distance > 0 ? advance / distance : 0;
     const x = b.x + dx * k, z = b.z + dz * k;
     if (!clearLine(map, b.x, b.z, x, z)) { stopApproach(state); return; }
+    if (blocksVesselMotion(state, x, z)) { stopApproach(state); return; }
     b.x = x; b.z = z; b.speed = dt > 0 ? advance / dt : 0;
     if (advance >= distance) a.path.shift();
   }
@@ -86,7 +96,7 @@ export function plotCourse(state, x, z, updating = false) {
   if (!map.navigable(x, z)) return { ok: false, reason: 'sin-agua' };
   const path = findPath(map, [b.x, b.z], [x, z]);
   if (!path) return { ok: false, reason: 'sin-ruta' };
-  stopApproach(state);
+  stopApproach(state); b.helm = null;
   const end = path[path.length - 1];
   b.course = { x: end[0], z: end[1], path }; emit(updating ? 'course:updated' : 'course:set', b.course);
   return { ok: true, path };
@@ -95,7 +105,12 @@ export function cancelCourse(state) { stopApproach(state); state.boat.course = n
 
 function stepCourse(state, dt) {
   const b = state.boat, map = mapOf(state); let wantTurn = 0;
-  if (b.course) {
+  if (b.helm) {
+    wantTurn = b.helm.steer;
+    const throttle = b.helm.throttle || (b.helm.boost ? 1 : 0);
+    const want = throttle * (throttle < 0 ? 3 : b.helm.boost ? 14 : MAX_SPEED);
+    b.speed += (want - b.speed) * Math.min(1, dt * 1.7);
+  } else if (b.course) {
     const path = b.course.path || [[b.course.x, b.course.z]];
     // Los puntos intermedios se dan por pasados un poco antes, así el barco enlaza curvas en vez de frenar.
     while (path.length > 1 && Math.hypot(path[0][0] - b.x, path[0][1] - b.z) < WAYPOINT && clearLine(map, b.x, b.z, ...path[1])) path.shift();
@@ -112,8 +127,9 @@ function stepCourse(state, dt) {
   b.turn = (b.turn || 0) + (wantTurn - (b.turn || 0)) * Math.min(1, dt * TURN_EASE);
   if (Math.abs(b.turn) < .001) b.turn = 0;
   b.heading = norm(b.heading + b.turn * TURN_RATE * dt);
-  if (!b.course) b.speed *= Math.max(0, 1 - dt * 1.1);       // sin rumbo, se desliza hasta parar
+  if (!b.course && !b.helm) b.speed *= Math.max(0, 1 - dt * 1.1);       // sin rumbo, se desliza hasta parar
   const nx = b.x + Math.cos(b.heading) * b.speed * dt, nz = b.z + Math.sin(b.heading) * b.speed * dt;
+  if (blocksVesselMotion(state, nx, nz)) return;
   const pier = map.blockingPier(b.x, b.z, nx, nz);
   if (pier) {
     // Conserva el avance paralelo al borde que todavía tenga agua libre.
@@ -131,8 +147,14 @@ function stepCourse(state, dt) {
 
 export function step(state, dt) {
   const b = state.boat, map = mapOf(state);
-  if (b.approach) stepApproach(state, dt);
-  else stepCourse(state, dt);
+  if (!state.intro && !state.docked) {
+    const steps = Math.max(1, Math.ceil(dt / .05));
+    for (let i = 0; i < steps; i++) {
+      tickContacts(state, dt / steps);
+      if (b.approach) stepApproach(state, dt / steps);
+      else stepCourse(state, dt / steps);
+    }
+  }
   const near = map.ports.find(p => canDock(state, p.village));
   const id = near ? near.village : null;
   if (id !== state.nearPort) { state.nearPort = id; emit('dock:near', { villageId: id }); }

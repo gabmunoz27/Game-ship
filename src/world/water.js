@@ -33,8 +33,8 @@ export default {
         vec2 uvw=vec2((vW.x+${(SIZE.w / 2).toFixed(1)})/${SIZE.w.toFixed(1)},(vW.z+${(SIZE.d / 2).toFixed(1)})/${SIZE.d.toFixed(1)});
         float dep=texture2D(uDepth,uvw).r*8.;
         float n=vn(vW.xz*.35+uTime*.12);
-        vec3 col=mix(vec3(.24,.43,.39),vec3(.065,.22,.27),smoothstep(0.,2.4,dep));
-        col=mix(col,vec3(.035,.105,.16),smoothstep(2.,6.,dep));
+        vec3 col=mix(vec3(.30,.67,.64),vec3(.07,.36,.51),smoothstep(0.,2.4,dep));
+        col=mix(col,vec3(.03,.18,.33),smoothstep(2.,6.,dep));
         float rip=smoothstep(.74,.78,vn(vec2(vW.x*.3+uTime*.07,vW.z*1.7)+n));
         col+=rip*.03*smoothstep(.8,2.,dep);
         float edge=.30+.22*sin(uTime*1.2+n*6.);
