@@ -7,7 +7,7 @@ export function createWaterReflection(mesh) {
   const textureMatrix = new THREE.Matrix4(), inverseProjection = new THREE.Matrix4();
   const position = new THREE.Vector3(), direction = new THREE.Vector3(), up = new THREE.Vector3();
   const plane = new THREE.Plane(), clip = new THREE.Vector4(), corner = new THREE.Vector4();
-  const size = new THREE.Vector2(), clearColor = new THREE.Color(), viewport = new THREE.Vector4();
+  const size = new THREE.Vector2(), clearColor = new THREE.Color();
   let reflectedCamera;
 
   mesh.onBeforeRender = (renderer, scene, camera) => {
@@ -45,7 +45,7 @@ export function createWaterReflection(mesh) {
     const previousTarget = renderer.getRenderTarget(), background = scene.background;
     const clearAlpha = renderer.getClearAlpha(), xr = renderer.xr.enabled;
     const shadowUpdate = renderer.shadowMap.autoUpdate, visible = mesh.visible;
-    renderer.getClearColor(clearColor); renderer.getViewport(viewport);
+    renderer.getClearColor(clearColor);
     try {
       mesh.visible = false; // Evita reflejar el agua y entrar de nuevo en este pase.
       scene.background = null; // Alfa cero donde no hay objetos: conserva el azul del lago.
@@ -59,8 +59,10 @@ export function createWaterReflection(mesh) {
       mesh.visible = visible; scene.background = background;
       renderer.setClearColor(clearColor, clearAlpha);
       renderer.xr.enabled = xr; renderer.shadowMap.autoUpdate = shadowUpdate;
+      // Restaura también el viewport del destino. El composer puede tener otra
+      // resolución que el canvas: setViewport(getViewport()) lo agrandaría por DPR
+      // y desplazaría el agua respecto del terreno ya dibujado.
       renderer.setRenderTarget(previousTarget);
-      renderer.setViewport(viewport);
     }
   };
 

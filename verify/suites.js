@@ -1,4 +1,5 @@
 import * as intro from '../src/sim/intro.js';
+import { waterReflectionChecks } from './waterReflection.js';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { on, emit, clear } from '../src/core/events.js';
@@ -43,6 +44,7 @@ const arrive = (s, id) => {
 const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
+  'world/reflejos del agua': waterReflectionChecks,
   'sonido': [
     ['la escucha de prueba acepta sonidos y villas y acota los volúmenes', () => {
       fresh();

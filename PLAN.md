@@ -183,3 +183,5 @@ Ewan y Mairead usan sus modelos de `public/models/ewan.glb` y `public/models/Mai
 ## Primera pasada de dirección de arte
 
 El terreno comparte vértices y mezcla musgo, tierra y arena con normales suaves; los acantilados conservan sus planos. La paleta del bosque, roca y agua acompaña la nueva luz de mañana, tarde y noche. `world/finish.js` añade oclusión ambiental de contacto con 16 muestras y resolución limitada a 960 píxeles en el lado mayor, seguida de salida ACES; los buffers de color se limitan a cuatro millones de píxeles; conserva la cámara ortográfica y admite la perspectiva de la introducción. El pase de contacto excluye transparencias y no vuelve a renderizar los reflejos. Esta primera prueba no añade texturas, bloom ni desenfoque.
+
+Los reflejos restauran el viewport del render target activo, sin sustituirlo por el del canvas. Esto evita que el agua se amplíe y tape el puerto cuando el compositor reduce la resolución en pantallas Retina. `verify/waterReflection.js` cubre destinos de distinta resolución, cámara perspectiva, render directo y restauración ante errores.
