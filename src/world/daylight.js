@@ -3,9 +3,9 @@ import { phaseOf, blend } from '../sim/time.js';
 // Ciclo de luz del día. Lee la franja (Mañana, Tarde, Noche) y mueve el sol, cambia los colores y avisa a los demás
 // cuánto de noche es (ctx.night, de 0 a 1). Al cambiar de franja la luz se desliza en un par de segundos.
 const KEYS = [
-  { sun: '#fff0cf', sunI: 3.1, dir: [70, 50, -42],  sky: '#bcd4ff', ground: '#4a5a3a', hemiI: 1.5,  bg: '#22382c', night: 0 }, // Mañana
-  { sun: '#ffc27a', sunI: 3.3, dir: [-72, 34, -26], sky: '#e6d0ae', ground: '#5a5a38', hemiI: 1.35, bg: '#2c3a28', night: 0 }, // Tarde
-  { sun: '#8fa8ff', sunI: .95,  dir: [-26, 58, 44],  sky: '#4a63b8', ground: '#1c2a3a', hemiI: .95,  bg: '#0a1018', night: 1 }  // Noche
+  { sun: '#fff0cf', sunI: 2.8, dir: [70, 50, -42],  sky: '#c6d4da', ground: '#65634c', hemiI: .85,  bg: '#22382c', night: 0 }, // Mañana
+  { sun: '#ffc27a', sunI: 2.9, dir: [-72, 34, -26], sky: '#d9cbc0', ground: '#615549', hemiI: .75, bg: '#2c3a28', night: 0 }, // Tarde
+  { sun: '#a5bbd6', sunI: 1.1,  dir: [-26, 58, 44],  sky: '#71849b', ground: '#303b43', hemiI: .65,  bg: '#0a1018', night: 1 }  // Noche
 ];
 const SPEED = .5; // franjas por segundo
 const ca = new THREE.Color(), cb = new THREE.Color(), va = new THREE.Vector3(), vb = new THREE.Vector3();

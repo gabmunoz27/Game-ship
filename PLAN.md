@@ -179,3 +179,7 @@ La partida normal se guarda al ocultar o cerrar la página una vez terminado el 
 El prólogo usa nueve grabaciones opcionales y dos retratos transparentes. El guion vincula cada línea con su archivo y cada personaje con su placa. La simulación sigue el reloj de Web Audio durante la voz y espera un segundo al final de cada narración. Sin grabación usa los tiempos originales. Ewan comparte figura entre muelle y timón.
 
 Ewan y Mairead usan sus modelos de `public/models/ewan.glb` y `public/models/Mairead.glb`. Comparten las poses Mixamo de reposo y conversación en `world/characterModel.js`; cada figura tiene su propio esqueleto. Mairead permanece en el muelle y gesticula durante sus líneas. Si un modelo no carga, se conserva su figura de bloques.
+
+## Primera pasada de dirección de arte
+
+El terreno comparte vértices y mezcla musgo, tierra y arena con normales suaves; los acantilados conservan sus planos. La paleta del bosque, roca y agua acompaña la nueva luz de mañana, tarde y noche. `world/finish.js` añade oclusión ambiental de contacto con 16 muestras y resolución limitada a 960 píxeles en el lado mayor, seguida de salida ACES; los buffers de color se limitan a cuatro millones de píxeles; conserva la cámara ortográfica y admite la perspectiva de la introducción. El pase de contacto excluye transparencias y no vuelve a renderizar los reflejos. Esta primera prueba no añade texturas, bloom ni desenfoque.

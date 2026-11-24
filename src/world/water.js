@@ -33,15 +33,15 @@ export default {
         vec2 uvw=vec2((vW.x+${(SIZE.w / 2).toFixed(1)})/${SIZE.w.toFixed(1)},(vW.z+${(SIZE.d / 2).toFixed(1)})/${SIZE.d.toFixed(1)});
         float dep=texture2D(uDepth,uvw).r*8.;
         float n=vn(vW.xz*.35+uTime*.12);
-        vec3 col=mix(vec3(.30,.74,.72),vec3(.07,.42,.60),smoothstep(0.,2.4,dep));
-        col=mix(col,vec3(.03,.22,.42),smoothstep(2.,6.,dep));
+        vec3 col=mix(vec3(.24,.43,.39),vec3(.065,.22,.27),smoothstep(0.,2.4,dep));
+        col=mix(col,vec3(.035,.105,.16),smoothstep(2.,6.,dep));
         float rip=smoothstep(.74,.78,vn(vec2(vW.x*.3+uTime*.07,vW.z*1.7)+n));
         col+=rip*.03*smoothstep(.8,2.,dep);
         float edge=.30+.22*sin(uTime*1.2+n*6.);
         float foam=1.-smoothstep(edge,edge+.1,dep);
         float ring=1.-smoothstep(0.,.09,abs(dep-(1.05+.3*sin(uTime*.7+n*5.))));
         foam=max(foam,ring*step(.5,n)*.75);
-        col=mix(col,vec3(1.),foam);
+        col=mix(col,vec3(.78,.83,.75),foam);
         diffuseColor.rgb=col;
         diffuseColor.a=max(mix(.42,.95,smoothstep(0.,3.2,dep)),foam);`)
         .replace('#include <opaque_fragment>', `

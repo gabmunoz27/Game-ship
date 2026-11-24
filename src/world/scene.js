@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { mapOf } from '../maps/index.js';
+import { createFinish } from './finish.js';
 // Renderizador, luz y cámara. Sol bajo para sombras largas; cámara ortográfica inclinada, como un mapa en relieve.
 const SUN_DIR = new THREE.Vector3(70, 50, -42).normalize(), CAM_OFF = new THREE.Vector3(0, 160, 112);
 const focus = new THREE.Vector3(), goal = new THREE.Vector3();
-let renderer, camera, sun, cam;
+let renderer, camera, sun, cam, finish;
 
 function resize(canvas) {
   const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
+  finish?.resize(w, h);
   const a = w / h, vh = a < 1 ? cam.h * 1.25 : cam.h;
   Object.assign(camera, { left: -vh * a / 2, right: vh * a / 2, top: vh / 2, bottom: -vh / 2 }); camera.updateProjectionMatrix();
   // si se aleja mucho la cámara, la sombra del sol cubre más terreno
@@ -19,7 +21,9 @@ export default {
     const canvas = ctx.canvas;
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     const scene = new THREE.Scene(); scene.background = new THREE.Color('#22382c');
     const hemi = new THREE.HemisphereLight('#bcd4ff', '#4a5a3a', 1.5);
     scene.add(hemi);
@@ -34,6 +38,7 @@ export default {
     cam = { h: 72, min: 30, max: 95, free: false, target: new THREE.Vector3(), apply: () => resize(canvas) };
     Object.assign(ctx, { cam, cameraFocus: focus, scene, world, camera, renderer, lights: { sun, hemi }, sunDir: SUN_DIR.clone(), night: 0 });
     focus.set(ctx.state.boat.x, 0, ctx.state.boat.z);
+    finish = createFinish(renderer, scene, camera);
     resize(canvas);
     addEventListener('resize', () => resize(canvas));
     canvas.addEventListener('wheel', e => { e.preventDefault(); cam.h = Math.max(cam.min, Math.min(cam.max, cam.h * (e.deltaY > 0 ? 1.08 : .93))); resize(canvas); }, { passive: false });
@@ -55,5 +60,5 @@ export default {
     camera.position.copy(focus).add(CAM_OFF); camera.lookAt(focus);
     sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(ctx.sunDir, 180);
   },
-  render(ctx) { renderer.render(ctx.scene, ctx.introCamera || camera); }
+  render(ctx) { finish.render(ctx.introCamera || camera); }
 };

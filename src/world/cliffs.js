@@ -6,7 +6,7 @@ export default {
   id: 'cliffs', label: 'Acantilados',
   build(ctx) {
     const { height, portFactor, beachWidth, shoreSamples } = mapOf(ctx.state);
-    const rnd = seeded(11), items = [], tones = ['#3a4761', '#455371', '#2f3b53', '#536180'];
+    const rnd = seeded(11), items = [], tones = ['#535f68', '#606c73', '#47565f', '#707a7e'];
     for (const p of shoreSamples()) {
       const t = [-p.n[1], p.n[0]], bw = beachWidth(p.x, p.z);
       const at = (along, d) => [p.x + t[0] * along + p.n[0] * d, p.z + t[1] * along + p.n[1] * d];

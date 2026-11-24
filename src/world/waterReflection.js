@@ -11,6 +11,7 @@ export function createWaterReflection(mesh) {
   let reflectedCamera;
 
   mesh.onBeforeRender = (renderer, scene, camera) => {
+    if (scene.overrideMaterial) return; // El pase de normales no necesita otro reflejo.
     position.setFromMatrixPosition(camera.matrixWorld);
     if (position.y <= 0) return;
     if (!reflectedCamera || reflectedCamera.type !== camera.type) reflectedCamera = camera.clone();

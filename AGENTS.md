@@ -64,6 +64,7 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Casas, faroles, vecinos (piezas comunes) | `src/world/townKit.js` |
 | El barco y su movimiento visual | `src/world/boat.js`; la física del rumbo en `src/sim/navigation.js` |
 | Agua, terreno, árboles, acantilados | `src/world/water.js`, `terrain.js`, `pines.js`, `cliffs.js` |
+| Acabado de color y sombras de contacto | `src/world/finish.js`, `src/world/scene.js` |
 | Luz del día y la noche | `src/world/daylight.js` |
 | Lluvia, niebla, viento (lo visual) | `src/world/weather.js` |
 | Colores, fuentes y tamaños de la interfaz | `src/ui/ui.css` |
