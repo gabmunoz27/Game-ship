@@ -1,3 +1,4 @@
+import { explorationChecks } from './exploration.js';
 import * as intro from '../src/sim/intro.js';
 import { inputChecks } from './inputControls.js';
 import { helmChecks, collisionChecks } from './helmCollisions.js';
@@ -46,6 +47,7 @@ const arrive = (s, id) => {
 const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
+  'exploración a pie y nadando': explorationChecks,
   'world/controles': inputChecks,
   'sim/timón manual': helmChecks,
   'sim/choques de barcos': collisionChecks,

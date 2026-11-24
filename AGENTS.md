@@ -65,6 +65,7 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Un mapa nuevo | archivo nuevo en `src/maps/` + sumarlo en `src/maps/index.js` (ver `PLAN.md`) |
 | Cómo se ve una villa | `src/world/glenmore.js`, `achnacarn.js`, `strathlinn.js`; Port Dun usa `world/portDun.js`; los muelles principales usan `world/villages.js` |
 | Casas, faroles, vecinos (piezas comunes) | `src/world/townKit.js` |
+| Caminar, correr, saltar, nadar y subir/bajar del barco | `src/sim/exploration.js`, `src/maps/exploration.js`, `src/world/explorer.js`, `src/ui/exploration.js` |
 | El barco y su movimiento visual | `src/world/boat.js`; la física del rumbo en `src/sim/navigation.js` |
 | Agua, terreno, árboles, acantilados | `src/world/water.js`, `terrain.js`, `pines.js`, `cliffs.js` |
 | Acabado de color y sombras de contacto | `src/world/finish.js`, `src/world/scene.js` |

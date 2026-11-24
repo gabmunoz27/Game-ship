@@ -45,19 +45,19 @@ export default {
   },
   update(ctx, dt) {
     // Cerca de un muelle la cámara se corre hacia el pueblo para que se vea entero.
-    const s = ctx.state, port = s.nearVillage && mapOf(s).portOf(s.nearVillage);
-    if (ctx.snapCamera) { focus.set(s.boat.x, 0, s.boat.z); cam.pan.set(0, 0, 0); ctx.snapCamera = false; }
-    goal.set(s.boat.x, 0, s.boat.z);
+    const s = ctx.state, actor = s.explorer?.active ? s.explorer : s.boat, port = !s.explorer?.active && s.nearVillage && mapOf(s).portOf(s.nearVillage);
+    if (ctx.snapCamera) { if (s.explorer?.active) { camera.zoom = 2.2; camera.updateProjectionMatrix(); } focus.set(actor.x, actor.y || 0, actor.z); cam.pan.set(0, 0, 0); ctx.snapCamera = false; }
+    goal.set(actor.x, actor.y || 0, actor.z);
     if (port && !cam.free) { const c = port.center || port.land, k = port.camShift || .5; goal.x += (c[0] - goal.x) * k; goal.z += (c[1] - goal.z) * k; }
     if (!cam.free) {
       if (!cam.panning) cam.pan.multiplyScalar(Math.exp(-dt * 1.4));
       goal.add(cam.pan);
-      const dx = goal.x - s.boat.x, dz = goal.z - s.boat.z, distance = Math.hypot(dx, dz);
-      if (distance > cam.panLimit) goal.set(s.boat.x + dx / distance * cam.panLimit, 0, s.boat.z + dz / distance * cam.panLimit);
+      const dx = goal.x - actor.x, dz = goal.z - actor.z, distance = Math.hypot(dx, dz);
+      if (distance > cam.panLimit) goal.set(actor.x + dx / distance * cam.panLimit, actor.y || 0, actor.z + dz / distance * cam.panLimit);
     }
     if (cam.free) { goal.copy(cam.target); focus.copy(goal); }   // cámara libre: sin retraso, así arrastrar se siente pegado al dedo
     else focus.lerp(goal, Math.min(1, dt * (port ? 1.2 : 2.5)));
-    const targetZoom = port && !cam.free ? 1.13 : 1;
+    const targetZoom = !cam.free && s.explorer?.active ? 2.2 : port && !cam.free ? 1.13 : 1;
     if (camera.zoom !== targetZoom) {
       camera.zoom = cam.free || Math.abs(camera.zoom - targetZoom) < .0001 ? targetZoom
         : THREE.MathUtils.damp(camera.zoom, targetZoom, 2, dt);

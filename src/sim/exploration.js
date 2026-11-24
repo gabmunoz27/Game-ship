@@ -1,0 +1,65 @@
+import { mapOf } from '../maps/index.js';
+import { surface, pedestrianObstacles, obstructed } from '../maps/exploration.js';
+import { emit } from '../core/events.js';
+
+export const exploring = s => !!s.explorer?.active;
+const caches=new WeakMap();
+function obstacles(map) { if(!caches.has(map)) caches.set(map,pedestrianObstacles(map)); return caches.get(map); }
+export function setWalking(s,x=0,z=0,run=false) {
+  if(!exploring(s)||s.intro)return;
+  const k=Math.max(1,Math.hypot(x,z)); s.explorer.input={x:x/k,z:z/k,run:!!run};
+}
+export function jump(s) {
+  const p=s.explorer;
+  if(!p?.active||s.intro||!p.grounded||p.swimming)return false;
+  p.vy=6; p.grounded=false; return true;
+}
+export function canBoard(s) {
+  if(!exploring(s))return false;
+  const p=s.explorer,b=s.boat;
+  return Math.hypot(p.x-b.x,p.z-b.z)<5.8 && p.y<3;
+}
+export function leaveBoat(s) {
+  if(s.intro||exploring(s))return false;
+  const map=mapOf(s),b=s.boat,port=s.docked&&map.portOf(s.docked);
+  let x,z;
+  if(port) { x=port.shore[0]-port.n[0]*9;z=port.shore[1]-port.n[1]*9; }
+  else {
+    // Busca un lateral libre del casco sin colocar al personaje dentro de una casa.
+    for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0]) {
+      x=b.x+Math.cos(b.heading+a)*3.8;z=b.z+Math.sin(b.heading+a)*3.8;
+      if(!obstructed(map,obstacles(map),x,z,surface(map,x,z).y))break;
+    }
+    if(obstructed(map,obstacles(map),x,z,surface(map,x,z).y))return false;
+  }
+  const ground=surface(map,x,z);
+  s.explorer={active:true,x,z,y:ground.swimming?-.55:ground.y,heading:b.heading,vy:0,grounded:true,swimming:ground.swimming,speed:0,input:{x:0,z:0,run:false}};
+  Object.assign(b,{speed:0,turn:0,course:null,approach:null,helm:null});
+  const villageId=s.docked;s.docked=null;
+  if(villageId)emit('dock:left',{villageId});
+  emit('controls:release');emit('explorer:changed',{active:true}); return true;
+}
+export function board(s) {
+  if(!canBoard(s))return false;
+  s.explorer.active=false;s.explorer.input={x:0,z:0,run:false};
+  emit('controls:release');emit('explorer:changed',{active:false});return true;
+}
+export function stepExplorer(s,dt) {
+  if(!exploring(s)||s.intro)return;
+  const p=s.explorer,map=mapOf(s),obs=obstacles(map),steps=Math.max(1,Math.ceil(dt/.025)),h=dt/steps;
+  for(let i=0;i<steps;i++) {
+    const input=p.input||{x:0,z:0}, speed=p.swimming?2.5:input.run?6:3;
+    const oldX=p.x,oldZ=p.z;
+    for(const axis of ['x','z']) {
+      const x=p.x+(axis==='x'?input.x*speed*h:0),z=p.z+(axis==='z'?input.z*speed*h:0),floor=surface(map,x,z);
+      const rise=floor.y-surface(map,p.x,p.z).y;
+      if(!obstructed(map,obs,x,z,p.y) && (floor.y<=p.y+.45 || rise<.18)) {p.x=x;p.z=z;}
+    }
+    p.speed=Math.hypot(p.x-oldX,p.z-oldZ)/h;
+    if(input.x||input.z)p.heading=Math.atan2(input.x,input.z);
+    const ground=surface(map,p.x,p.z), level=ground.swimming?-.55:ground.y;
+    p.vy-=16*h;p.y+=p.vy*h;
+    if(p.y<=level) {p.y=level;p.vy=0;p.grounded=true;} else p.grounded=false;
+    p.swimming=ground.swimming && p.y<.1;
+  }
+}

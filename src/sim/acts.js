@@ -7,6 +7,7 @@ import { has } from './upgrades.js';
 export const isOpen = (state, exit) => !exit.requires || has(state, exit.requires);
 
 export function update(state) {
+  if (state.explorer?.active) return;
   const b = state.boat, map = mapOf(state);
   const exit = map.exits.find(e => Math.hypot(e.x - b.x, e.z - b.z) < e.radius);
   const id = exit ? exit.id : null;

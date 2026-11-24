@@ -21,6 +21,7 @@ export function createState() {
     keyItems: [],
     shipyard: {}, // materiales ya entregados para cada mejora: { reinforced_hull: { oak_wood: 4 } }
     introSeen: false, intro: null,
+    explorer: { active: false },
     quests: {}, traffic: [], vesselDamage: {}, vesselContacts: [], collisionTime: 0,
     villages,
     lastPort: 'portDun', nearVillage: null, nearPort: null, nearExit: null, docked: null,
@@ -38,6 +39,8 @@ export function load() {
     // Una pulsación mantenida nunca continúa al volver a abrir el juego.
     if (s.boat.approach || s.boat.helm) Object.assign(s.boat, { speed: 0, turn: 0, course: null });
     s.boat.approach = null; s.boat.helm = null; s.vesselContacts = [];
+    s.explorer ??= { active: false };
+    s.explorer.input = { x: 0, z: 0, run: false };
     s.vesselDamage ??= {}; s.collisionTime ??= 0;
     return s;
   } catch { return null; }

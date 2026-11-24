@@ -13,6 +13,7 @@ export default {
     const next = () => { if (!queue.length) { note.classList.remove('on'); timer = 0; return; }
       note.textContent = queue.shift(); note.classList.add('on'); timer = setTimeout(next, 3200); };
     const show = text => { if (queue[queue.length - 1] === text || (timer && note.textContent === text && !queue.length)) return; queue.push(text); if (!timer) next(); };
+    on('explorer:changed', ({active}) => { tip.hidden = active; });
     on('course:set', () => { tip.hidden = true; });
     on('dock:entered', () => { tip.hidden = true; });
     on('exit:blocked', ({ requires }) => show(requires === 'reinforced_hull' ? 'Las corrientes del Paso de las Piedras piden un casco reforzado' : 'Esta salida todavía está cerrada'));

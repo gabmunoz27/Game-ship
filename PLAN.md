@@ -193,3 +193,15 @@ Los reflejos restauran el viewport del render target activo, sin sustituirlo por
 - `data/vessels.js` define resistencia y tamaños; `sim/vessels.js` resuelve contactos con cascos orientados y barrido del movimiento. Los botes pequeños tienen 3 bloques, medianos 5 y el queche 8. Un impacto (velocidad mínima 0,7) quita un bloque; el contacto sostenido no vuelve a dañar hasta separarse. Hay frenado y rebote; no se atraviesan barcos. El tráfico cede el paso sin teletransportarse y queda detenido al agotar su casco. Los barcos amarrados conservan su amarre. No hay hundimiento ni daño al barco del jugador en esta primera versión.
 - La vida se guarda en `vesselDamage`. `world/vesselDamage.js` dibuja bloques, fisuras, humo y llamas al quedar un tercio o menos de casco. El daño no se reinicia al cambiar de mapa.
 - Regresan los verdes vivos, pizarra azulada y agua azul verdosa, manteniendo el suelo suave y la corrección de reflejos. Port Dun añade cercas de jardín, rejas, halos en ventanas y faroles, y cuatro luces cálidas de corto alcance por la noche.
+
+
+## Exploración a pie y a nado
+
+- E o el botón permite salir del barco; si está atracado, Ewan aparece sobre el muelle. En el lago, sale al agua. E permite subir de nuevo a menos de 5,8 unidades del barco.
+- WASD/flechas mueven a Ewan en los ejes de la pantalla; Shift corre (6 frente a 3 unidades/s), Espacio salta con gravedad. El nado comienza automáticamente al pasar a agua profunda (2,5 unidades/s), sin oxígeno ni daño por ahogamiento.
+- El barco se detiene mientras exploras; la cámara sigue al personaje y se acerca. El botón central sigue desplazando la cámara dentro del límite cercano. Los viajes entre mapas y el comercio continúan siendo acciones del barco.
+- `sim/exploration.js` resuelve locomoción, salto, desembarco y regreso. `maps/exploration.js` describe muelles y obstáculos peatonales: casas principales de las cuatro villas, cercas de Port Dun, troncos y acantilados. Los pequeños adornos no son todos sólidos; los interiores aún no existen.
+- `world/explorer.js` muestra una copia independiente de Ewan; `characterModel.js` añade poses de brazadas. `ui/exploration.js` muestra la acción contextual y los controles. La posición se guarda; las teclas pulsadas no se restauran al cargar.
+- Pinos y acantilados comparten distribución matemática en `maps/shared.js` para que dibujo y colisión coincidan. La consulta de obstáculos usa celdas espaciales.
+- `?aPie&villa=portDun` abre una partida de prueba ya desembarcada, sin alterar el guardado normal; admite las otras villas y `mapa=kyle`.
+- Verificación: pruebas de locomoción, diagonal, salto, playa/agua, muelles de ambos mapas, colisiones, límites, regreso, guardado y liberación de controles. Revisadas visualmente las vistas de nado y muelle; la reproducción continua en Safari estuvo limitada por su pausa de pestañas en segundo plano.

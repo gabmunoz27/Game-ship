@@ -23,6 +23,13 @@ function fixture(test) {
   finally{clear();if(oldAdd===undefined)delete globalThis.addEventListener;else globalThis.addEventListener=oldAdd;if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;}
 }
 export const inputChecks=[
+ ['exploración separa los controles del timón y libera las teclas',()=>fixture((ctx,w)=>{
+   w('keydown',{code:'KeyE'});assert(ctx.state.explorer.active);assert(ctx.state.explorer.swimming);
+   w('keydown',{code:'KeyW'});w('keydown',{code:'ShiftLeft'});
+   assert.equal(ctx.state.explorer.input.z,-1);assert(ctx.state.explorer.input.run);assert.equal(ctx.state.boat.helm,null);
+   w('blur');assert.equal(ctx.state.explorer.input.z,0);
+   w('keydown',{code:'KeyE'});assert(!ctx.state.explorer.active);
+ })],
  ['el botón central arrastra con límite y nunca traza un rumbo',()=>fixture((ctx,w,c)=>{
   c('pointerdown',{button:1});c('pointermove',{clientX:5000,clientY:5000});
   assert(Math.abs(ctx.cam.pan.length()-18)<1e-6);assert.equal(ctx.state.boat.course,null);

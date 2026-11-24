@@ -1,3 +1,6 @@
+import explorer from './world/explorer.js';
+import explorationUI from './ui/exploration.js';
+import { stepExplorer, leaveBoat } from './sim/exploration.js';
 import questTracker from './ui/questTracker.js';
 import traffic from './world/traffic.js';
 import vesselDamage from './world/vesselDamage.js';
@@ -52,11 +55,11 @@ import moduleStatus from './ui/moduleStatus.js';
 const navigation = { id: 'navigation', label: 'Navegación', update: (ctx, dt) => step(ctx.state, dt) };
 const actsSys = { id: 'acts', label: 'Actos y salida del mapa', update: ctx => acts.update(ctx.state) };
 
-[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, landmarks, water, boat, vesselDamage, introScene, courseMarker, input,
-  uiRoot, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
+[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, { id: 'walking', label: 'Exploración', update: (ctx, dt) => stepExplorer(ctx.state, dt) }, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, landmarks, water, boat, explorer, vesselDamage, introScene, courseMarker, input,
+  uiRoot, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, explorationUI, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
 
 const params = new URLSearchParams(location.search);
-const test = ['intro','dev','villa','mapa','debug','franja','clima'].some(k => params.has(k));
+const test = ['intro','dev','villa','mapa','debug','franja','clima','aPie'].some(k => params.has(k));
 const saved = !test && load();
 const state = saved || createState();
 if (saved) {
@@ -84,7 +87,14 @@ if (!saved && (!test || params.has('intro'))) {
 }
 initAll(ctx);
 buildAll(ctx);
+if (state.explorer?.active) ctx.snapCamera = true;
 if ((!state.intro || params.has('sinIntro')) && !state.introSeen) intro.finish(state);
+// Vista de prueba a pie: usa el mismo desembarco que el botón, sin tocar la partida guardada.
+if (params.has('aPie') && !state.intro) {
+  const p = villa || mapOf(state).ports[0];
+  Object.assign(state.boat, { x: p.berth[0], z: p.berth[1], heading: p.berthHeading });
+  state.docked = p.village; leaveBoat(state);
+}
 if (saved && state.docked) emit('dock:entered', { villageId: state.docked, traveled: false, supplied: true });
 if (!test) {
   const persist = () => { if (state.introSeen) save(state); };

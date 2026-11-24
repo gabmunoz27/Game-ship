@@ -24,6 +24,7 @@ export function goTo(state, mapId, spotId) {
   const from = state.map, wasDocked = state.docked;
   // en una salida se queda un poco antes, para no dispararla sin querer
   const n = spot.exit && map.exitOf(spot.exit).n, [x, z] = n ? [spot.x - n[0] * 12, spot.z - n[1] * 12] : [spot.x, spot.z];
+  state.explorer = { active: false };
   state.map = mapId; state.docked = null; state.nearExit = null;
   if (state.nearPort) { state.nearPort = null; emit('dock:near', { villageId: null }); }
   if (state.nearVillage) { state.nearVillage = null; emit('port:near', { villageId: null }); }

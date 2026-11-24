@@ -11,7 +11,7 @@ const norm = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a
 
 /** Entrada del timón; la interfaz nunca mueve directamente el barco. */
 export function setHelm(state, throttle = 0, steer = 0, boost = false) {
-  if (state.intro || state.docked) { state.boat.helm = null; return; }
+  if (state.intro || state.docked || state.explorer?.active) { state.boat.helm = null; return; }
   const active = throttle || steer || boost;
   if (active && !state.boat.helm) cancelCourse(state);
   state.boat.helm = active ? { throttle: Math.max(-1, Math.min(1, throttle)), steer: Math.max(-1, Math.min(1, steer)), boost: !!boost } : null;
@@ -19,6 +19,7 @@ export function setHelm(state, throttle = 0, steer = 0, boost = false) {
 
 /** Estar en el radio de una villa permite acercarse; atracar exige alcanzar su amarre. */
 export function canDock(state, villageId) {
+  if (state.explorer?.active) return false;
   const map = mapOf(state), p = map.portOf(villageId), b = state.boat;
   return !!p && !state.intro && !state.docked && map.navigable(b.x, b.z)
     && Math.hypot(b.x - p.berth[0], b.z - p.berth[1]) <= BERTH_RADIUS
@@ -26,8 +27,9 @@ export function canDock(state, villageId) {
 }
 
 export function dockingStatus(state) {
+  if (state.explorer?.active) return { villageId: null, progress: 0 };
   const empty = { villageId: null, canDock: false, approaching: false, progress: 0 };
-  if (state.intro || state.docked) return empty;
+  if (state.intro || state.docked || state.explorer?.active) return empty;
   const b = state.boat;
   const p = mapOf(state).ports.find(p => Math.hypot(b.x - p.dock[0], b.z - p.dock[1])
     <= VILLAGES[p.village].arrivalRadius + (state.nearVillage === p.village ? 4 : 0));
@@ -44,7 +46,7 @@ export function stopApproach(state) {
 }
 
 export function startApproach(state, villageId) {
-  if (state.intro) return { ok: false, reason: 'intro' };
+  if (state.intro || state.explorer?.active) return { ok: false, reason: 'intro' };
   if (state.docked) return { ok: false, reason: 'atracado' };
   const map = mapOf(state), p = map.portOf(villageId), b = state.boat;
   if (!p || dockingStatus(state).villageId !== villageId) return { ok: false, reason: 'lejos' };
@@ -90,7 +92,7 @@ function stepApproach(state, dt) {
 
 /** Traza el rumbo. course = { x, z, path: [[x,z], ...] }; path termina en el destino. */
 export function plotCourse(state, x, z, updating = false) {
-  if (state.intro) return { ok: false, reason: 'intro' };
+  if (state.intro || state.explorer?.active) return { ok: false, reason: 'intro' };
   const b = state.boat, map = mapOf(state);
   if (state.docked) return { ok: false, reason: 'atracado' };
   if (!map.navigable(x, z)) return { ok: false, reason: 'sin-agua' };
@@ -147,7 +149,7 @@ function stepCourse(state, dt) {
 
 export function step(state, dt) {
   const b = state.boat, map = mapOf(state);
-  if (!state.intro && !state.docked) {
+  if (!state.intro && !state.docked && !state.explorer?.active) {
     const steps = Math.max(1, Math.ceil(dt / .05));
     for (let i = 0; i < steps; i++) {
       tickContacts(state, dt / steps);

@@ -1,3 +1,4 @@
+import { exploring, setWalking, jump, leaveBoat, board } from '../sim/exploration.js';
 import * as THREE from 'three';
 import { plotCourse, setHelm } from '../sim/navigation.js';
 import { emit, on } from '../core/events.js';
@@ -19,15 +20,18 @@ export default {
       if (!quiet && !res.ok && REASONS[res.reason]) emit('notice', { text: REASONS[res.reason] });
     };
     const keys = new Set();
-    const controls = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
-    const blocked = e => e.metaKey || e.ctrlKey || e.altKey || ctx.state.intro || ctx.state.docked || ctx.cam.free
-      || ctx.devOpen || ctx.transitioning || e.target?.closest?.('input,textarea,select,button,[contenteditable="true"],[role="dialog"]');
-    const send = () => setHelm(ctx.state, Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown')),
-      Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')), keys.has('Space'));
-    const reset = () => { keys.clear(); setHelm(ctx.state); held = false; pan = null; ctx.cam.panning = false; };
+    const controls = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE']);
+    const blocked = e => e.metaKey || e.ctrlKey || e.altKey || ctx.state.intro || (ctx.state.docked && e.code !== 'KeyE') || ctx.cam.free
+      || ctx.devOpen || ctx.transitioning || e.target?.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]') || (e.code !== 'KeyE' && e.target?.closest?.('button'));
+    const send = () => { if (exploring(ctx.state)) { setWalking(ctx.state, Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')), Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')), keys.has('ShiftLeft') || keys.has('ShiftRight')); return; } setHelm(ctx.state, Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown')),
+      Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')), keys.has('Space')); };
+    const reset = () => { keys.clear(); setHelm(ctx.state); setWalking(ctx.state); held = false; pan = null; ctx.cam.panning = false; };
     addEventListener('keydown', e => {
       if (!controls.has(e.code) || blocked(e)) return;
-      e.preventDefault(); keys.add(e.code); send();
+      e.preventDefault();
+      if(e.code === 'KeyE') { if(!e.repeat) { exploring(ctx.state)?board(ctx.state):leaveBoat(ctx.state); e.target?.blur?.(); } return; }
+      if(e.code === 'Space' && exploring(ctx.state)) { if(!e.repeat) jump(ctx.state); return; }
+      keys.add(e.code); send();
     });
     addEventListener('keyup', e => { if (keys.delete(e.code)) { e.preventDefault(); send(); } });
     addEventListener('blur', reset);
@@ -42,7 +46,7 @@ export default {
         e.preventDefault(); held = false; pan = [e.clientX, e.clientY]; ctx.cam.panning = true;
         ctx.canvas.setPointerCapture(e.pointerId); return;
       }
-      if (e.button !== 0 || ctx.cam.free) return;
+      if (e.button !== 0 || ctx.cam.free || exploring(ctx.state)) return;
       keys.clear(); setHelm(ctx.state); started = false; held = true; aim(e, false);
       ctx.canvas.setPointerCapture(e.pointerId);
     });

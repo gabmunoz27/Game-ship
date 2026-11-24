@@ -79,6 +79,14 @@ export function createCharacter(gltf) {
   const tiltHead = () => { if (B.HeadTop_End) aim(B.Head, B.HeadTop_End, V(-.14, 1, .06)); };   // ladea la cabeza hacia la mano
   const clips = !ok ? null : {
     quieto: pose('quieto'),
+    nadarA: pose('nadarA', () => {
+      aim(B.LeftArm,B.LeftForeArm,V(.5,.6,.8)); aim(B.RightArm,B.RightForeArm,V(-.5,.6,.8));
+      aim(B.LeftForeArm,B.LeftHand,V(.2,.5,1)); aim(B.RightForeArm,B.RightHand,V(-.2,.5,1));
+    }),
+    nadarB: pose('nadarB', () => {
+      aim(B.LeftArm,B.LeftForeArm,V(1,-.2,.2)); aim(B.RightArm,B.RightForeArm,V(-1,-.2,.2));
+      aim(B.LeftForeArm,B.LeftHand,V(.3,-1,.1)); aim(B.RightForeArm,B.RightHand,V(-.3,-1,.1));
+    }),
     // Hablar: dos gestos que se alternan (una mano que explica; las dos manos abiertas hacia adelante).
     gestoA: pose('gestoA', () => {
       aim(B.RightArm, B.RightForeArm, V(-.22, -.95, .2)); aim(B.RightForeArm, B.RightHand, V(-.35, .45, .82));   // codo doblado, mano frente al pecho
@@ -155,7 +163,7 @@ export function createCharacter(gltf) {
       else if (canScratch && (nextScratch -= dt) <= 0) { scratchLeft = 2.4; nextScratch = 7 + Math.random() * 7; }
       scratch = approach(scratch, scratchLeft > 0 && canScratch ? 1 : 0, 5, dt);
 
-      walk.setEffectiveWeight(moving);
+      walk.setEffectiveWeight(opts.swimming ? 0 : moving);
       walk.timeScale = THREE.MathUtils.clamp(speed / WALK_SPEED, .4, 2.2);
       if (clips) {
         const t = talk * (1 - scratch), s = scratch, scrub = .5 + .5 * Math.sin(clock * 15);
@@ -164,6 +172,12 @@ export function createCharacter(gltf) {
         act.rascarA.setEffectiveWeight(still * s * scrub);
         act.rascarB.setEffectiveWeight(still * s * (1 - scrub));
         act.quieto.setEffectiveWeight(still * (1 - t - s));
+      }
+      if (clips) {
+        const swim = opts.swimming ? 1 : 0;
+        if (swim) for (const key of ['quieto','gestoA','gestoB','rascarA','rascarB']) act[key].setEffectiveWeight(0);
+        const stroke = .5 + .5 * Math.sin(clock * (speed > .1 ? 4.5 : 2));
+        act.nadarA.setEffectiveWeight(swim * stroke); act.nadarB.setEffectiveWeight(swim * (1-stroke));
       }
       mixer.update(dt);
 

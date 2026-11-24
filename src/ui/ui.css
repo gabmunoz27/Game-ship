@@ -188,3 +188,7 @@ body:has(.intro-film:not([hidden])) #ui { visibility:hidden }
 @media (prefers-reduced-motion:reduce) {
   .intro-film, .intro-film * { animation:none !important; transition:none !important }
 }
+
+.exploration-controls { display:flex; align-items:center; gap:12px; padding:8px 14px; pointer-events:auto; max-width:650px; }
+.exploration-controls small { font-size:13px; }
+.exploration-controls[hidden] { display:none; }

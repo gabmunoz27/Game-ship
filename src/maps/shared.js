@@ -105,3 +105,34 @@ export function defineMap(def) {
     SIZE: def.size, NAME: def.name
   };
 }
+
+// Distribución compartida por el dibujo y las colisiones del personaje.
+const seeded=seed=>()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646;};
+const pineCache=new WeakMap(),cliffCache=new WeakMap();
+export function pineLayout(map) {
+  if(pineCache.has(map))return pineCache.get(map);
+  const {SIZE,height,shoreDist,portFactor,beachWidth}=map,rnd=seeded(37),items=[];
+  const tones=['#315f3d','#426e41','#2e5741','#577e40','#36593d','#718b41'];
+  for(let n=0;n<14000&&items.length<1700;n++) {
+    const x=(rnd()-.5)*(SIZE.w-6),z=(rnd()-.5)*(SIZE.d-6),d=shoreDist(x,z);
+    if(d<beachWidth(x,z)+6||portFactor(x,z)<.7||noise(x*.045+20,z*.045)<.27)continue;
+    const s=.95+rnd()*.8;
+    items.push({x,z,y:height(x,z)-.2,sx:s,sy:s*(.9+rnd()*.35),sz:s,rot:rnd()*6,color:tones[Math.floor(rnd()*tones.length)]});
+  }
+  pineCache.set(map,items);return items;
+}
+export function cliffLayout(map) {
+  if(cliffCache.has(map))return cliffCache.get(map);
+  const {height,portFactor,beachWidth,shoreSamples}=map,rnd=seeded(11),items=[],tones=['#46546c','#52617a','#39485f','#63728b'];
+  for(const p of shoreSamples()) {
+    const t=[-p.n[1],p.n[0]],bw=beachWidth(p.x,p.z);
+    const at=(along,d)=>[p.x+t[0]*along+p.n[0]*d,p.z+t[1]*along+p.n[1]*d];
+    [[.8,.5,.45],[2.6,.78,.25],[4.3,.98,.1]].forEach(([off,base,vary],row)=>{
+      const along=(rnd()-.5)*1.2+row*.8,[x,z]=at(along,bw+off+rnd()*.8);
+      if(portFactor(x,z)<.8||height(x,z)<0)return;
+      const [tx,tz]=at(along,bw+7),top=Math.max(1.5,height(tx,tz)*(base+rnd()*vary)),bottom=-1.5,r=1.5+rnd()*.8;
+      items.push({x,z,y:(top+bottom)/2,sx:r,sy:top-bottom,sz:r,rot:rnd()*3,color:tones[Math.floor(rnd()*tones.length)]});
+    });
+  }
+  cliffCache.set(map,items);return items;
+}

@@ -9,6 +9,7 @@ import * as cargo from './cargo.js';
 import * as weather from './weather.js';
 
 export function cross(state, exitId) {
+  if (state.explorer?.active) return { ok: false, reason: 'vuelve-al-barco' };
   const from = mapOf(state), exit = from.exitOf(exitId);
   if (!exit) return { ok: false, reason: 'sin-salida' };
   if (state.docked) return { ok: false, reason: 'atracado' };
