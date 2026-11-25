@@ -1,3 +1,4 @@
+import { on } from '../core/events.js';
 import * as THREE from 'three';
 import { mapOf } from '../maps/index.js';
 import { createWaterReflection } from './waterReflection.js';
@@ -5,6 +6,15 @@ import { createWaterReflection } from './waterReflection.js';
 const uniforms = { uDepth: { value: null }, uTime: { value: 0 }, uWind: { value: 1 } };
 export default {
   id: 'water', label: 'Agua',
+  init(ctx) {
+    let enabled = true;
+    try { enabled = localStorage.getItem('lm-water-reflections') !== 'off'; } catch {}
+    ctx.graphics = { reflections: enabled };
+    on('graphics:reflections', ({ enabled }) => {
+      ctx.graphics.reflections = !!enabled;
+      try { localStorage.setItem('lm-water-reflections', enabled ? 'on' : 'off'); } catch {}
+    });
+  },
   build(ctx) {
     const { SIZE, height } = mapOf(ctx.state);
     const W = 512, H = 400, data = new Uint8Array(W * H * 4);
@@ -17,7 +27,7 @@ export default {
     const mat = new THREE.MeshLambertMaterial({ transparent: true });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIZE.w, SIZE.d).rotateX(-Math.PI / 2), mat);
     mesh.name = 'Agua con reflejos';
-    const reflection = createWaterReflection(mesh);
+    const reflection = createWaterReflection(mesh, () => ctx.graphics.reflections);
     mat.addEventListener('dispose', () => depth.dispose());
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uniforms, reflection);
@@ -25,7 +35,7 @@ export default {
         vW=(modelMatrix*vec4(transformed,1.)).xyz;
         vReflection=uReflectionMatrix*vec4(vW,1.);`);
       sh.fragmentShader = `uniform sampler2D uDepth;uniform sampler2D uReflection;
-        uniform float uTime;uniform float uWind;varying vec3 vW;varying vec4 vReflection;
+        uniform float uReflectionEnabled;uniform float uTime;uniform float uWind;varying vec3 vW;varying vec4 vReflection;
         float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -50,7 +60,7 @@ export default {
         reflectionUV+=ripple*vec2(.0018,.0009)*uWind;
         vec4 reflected=texture2D(uReflection,clamp(reflectionUV,vec2(.001),vec2(.999)));
         float inBounds=step(0.,reflectionUV.x)*step(reflectionUV.x,1.)*step(0.,reflectionUV.y)*step(reflectionUV.y,1.);
-        float reflectionAmount=.36*smoothstep(.2,1.5,dep)*(1.-foam)*inBounds;
+        float reflectionAmount=uReflectionEnabled*.36*smoothstep(.2,1.5,dep)*(1.-foam)*inBounds;
         outgoingLight=mix(outgoingLight,reflected.rgb/max(reflected.a,.0001),reflectionAmount*reflected.a);
         #include <opaque_fragment>`);
     };

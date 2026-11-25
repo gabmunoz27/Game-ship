@@ -2,15 +2,18 @@ import * as THREE from 'three';
 
 // Pase auxiliar del agua: refleja la cámara activa sobre y = 0, también en la cinemática.
 // La textura pequeña suaviza el reflejo y evita otro render a la resolución de la pantalla.
-export function createWaterReflection(mesh) {
+export function createWaterReflection(mesh, enabled = () => true) {
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 });
   const textureMatrix = new THREE.Matrix4(), inverseProjection = new THREE.Matrix4();
   const position = new THREE.Vector3(), direction = new THREE.Vector3(), up = new THREE.Vector3();
   const plane = new THREE.Plane(), clip = new THREE.Vector4(), corner = new THREE.Vector4();
   const size = new THREE.Vector2(), clearColor = new THREE.Color();
   let reflectedCamera;
+  const strength = { value: enabled() ? 1 : 0 };
 
   mesh.onBeforeRender = (renderer, scene, camera) => {
+    strength.value = enabled() ? 1 : 0;
+    if (!strength.value) return; // Desactiva el render adicional, no solo su apariencia.
     if (scene.overrideMaterial) return; // El pase de normales no necesita otro reflejo.
     position.setFromMatrixPosition(camera.matrixWorld);
     if (position.y <= 0) return;
@@ -68,5 +71,5 @@ export function createWaterReflection(mesh) {
 
   // clearWorld libera el material; este recurso de GPU no es una textura del material.
   mesh.material.addEventListener('dispose', () => target.dispose());
-  return { uReflection: { value: target.texture }, uReflectionMatrix: { value: textureMatrix } };
+  return { uReflectionEnabled: strength, uReflection: { value: target.texture }, uReflectionMatrix: { value: textureMatrix } };
 }

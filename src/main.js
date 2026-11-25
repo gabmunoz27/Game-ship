@@ -1,3 +1,4 @@
+import graphicsButton from './ui/graphicsButton.js';
 import touchControls from './ui/touchControls.js';
 import regions from './world/regions.js';
 import { enterArchipelago } from './sim/worldStart.js';
@@ -60,7 +61,7 @@ const navigation = { id: 'navigation', label: 'Navegación', update: (ctx, dt) =
 const actsSys = { id: 'acts', label: 'Actos y salida del mapa', update: ctx => acts.update(ctx.state) };
 
 [{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, { id: 'walking', label: 'Exploración', update: (ctx, dt) => stepExplorer(ctx.state, dt) }, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, regions, landmarks, water, boat, explorer, vesselDamage, introScene, courseMarker, input,
-  uiRoot, worldHud, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, explorationUI, touchControls, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
+  uiRoot, worldHud, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, graphicsButton, pickups, villageLabel, notices, dockPanel, explorationUI, touchControls, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
 
 const params = new URLSearchParams(location.search);
 const test = ['intro','dev','villa','mapa','debug','franja','clima','aPie'].some(k => params.has(k));

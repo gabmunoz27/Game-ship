@@ -33,7 +33,8 @@ function check({ width = 2560, height = 1300, dpr = 2, offscreen = true, fail = 
   const camera = perspective ? new THREE.PerspectiveCamera(40, width / height, .1, 600)
     : new THREE.OrthographicCamera(-40, 40, 25, -25, 1, 600);
   camera.position.set(0, 160, 112); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
-  createWaterReflection(mesh);
+  let enabled = true;
+  const reflection = createWaterReflection(mesh, () => enabled);
   try {
     if (fail) assert.throws(() => mesh.onBeforeRender(renderer, scene, camera), /Fallo de prueba/);
     else mesh.onBeforeRender(renderer, scene, camera);
@@ -47,6 +48,18 @@ function check({ width = 2560, height = 1300, dpr = 2, offscreen = true, fail = 
     mesh.onBeforeRender(renderer, scene, camera);
     assert.equal(renders, 1, 'El pase de normales no vuelve a dibujar el reflejo');
     scene.overrideMaterial.dispose();
+    scene.overrideMaterial = null;
+    enabled = false;
+    mesh.onBeforeRender(renderer, scene, camera);
+    assert.equal(renders, 1, 'Apagado no debe renderizar la escena reflejada');
+    assert.equal(reflection.uReflectionEnabled.value, 0);
+    assert.equal(current, destination);
+    if (!fail) {
+      enabled = true;
+      mesh.onBeforeRender(renderer, scene, camera);
+      assert.equal(renders, 2, 'Se puede reactivar el reflejo');
+      assert.equal(reflection.uReflectionEnabled.value, 1);
+    }
   } finally { mesh.material.dispose(); mesh.geometry.dispose(); destination?.dispose(); }
 }
 

@@ -226,3 +226,7 @@ La vista principal sigue al barco desde atrás a 18 unidades y con elevación pa
 ## Banda sonora nueva (25/11/2026)
 
 Se reemplazó el catálogo y la música sintetizada provisional por Tide of Morning, Last Ember of the City y Where the Moonlight Rests, copiadas de Descargas/musica para loch morag. Rotan en todos los mapas con las pausas existentes. La caché usa la ruta de archivo para evitar decodificar cada MP3 por mapa. Si un archivo falla, espera y prueba otra pieza; no vuelve a la música anterior.
+
+## Interruptor de reflejos (25/11/2026)
+
+Botón Reflejos: Sí/No debajo del sonido. Persiste en localStorage por navegador. Apagarlo omite por completo el render adicional de la escena reflejada y pone su mezcla a cero, conservando agua, espuma y movimiento. Las pruebas verifican que no renderiza al apagar y vuelve a hacerlo al activar.
