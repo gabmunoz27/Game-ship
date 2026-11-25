@@ -15,12 +15,12 @@ export function jump(s) {
   p.vy=6; p.grounded=false; return true;
 }
 export function canBoard(s) {
-  if(!exploring(s))return false;
+  if(!exploring(s)||mapOf(s).indoor)return false;
   const p=s.explorer,b=s.boat;
   return Math.hypot(p.x-b.x,p.z-b.z)<5.8 && p.y<3;
 }
 export function leaveBoat(s) {
-  if(s.intro||exploring(s))return false;
+  if(s.intro||exploring(s)||mapOf(s).indoor)return false;
   const map=mapOf(s),b=s.boat,port=s.docked&&map.portOf(s.docked);
   let x,z;
   if(port) { x=port.shore[0]-port.n[0]*9;z=port.shore[1]-port.n[1]*9; }
@@ -45,7 +45,7 @@ export function board(s) {
   emit('controls:release');emit('explorer:changed',{active:false});return true;
 }
 export function stepExplorer(s,dt) {
-  if(!exploring(s)||s.intro)return;
+  if(!exploring(s)||s.intro||dt<=0)return;
   const p=s.explorer,map=mapOf(s),obs=obstacles(map),steps=Math.max(1,Math.ceil(dt/.025)),h=dt/steps;
   for(let i=0;i<steps;i++) {
     const input=p.input||{x:0,z:0}, speed=p.swimming?2.5:input.run?6:3;

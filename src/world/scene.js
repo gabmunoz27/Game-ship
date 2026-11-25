@@ -76,6 +76,12 @@ export default {
       ctx.viewYaw=yaw;
       const pose=followPose(actor,walking,cam,yaw,followCamera.aspect);
       followCamera.position.set(...pose.position);
+      if(mapOf(s).indoor) {
+        const bounds=mapOf(s).SIZE;
+        followCamera.position.x=THREE.MathUtils.clamp(followCamera.position.x,-bounds.w/2+.65,bounds.w/2-.65);
+        followCamera.position.z=THREE.MathUtils.clamp(followCamera.position.z,-bounds.d/2+.65,bounds.d/2-.65);
+        followCamera.position.y=THREE.MathUtils.clamp(followCamera.position.y,.2,3.8);
+      }
       followCamera.lookAt(...pose.target);
       followCamera.updateMatrixWorld();
     }

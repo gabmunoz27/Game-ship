@@ -3,6 +3,7 @@ import { pineLayout, cliffLayout } from './shared.js';
 import { PIER } from './shared.js';
 
 export function surface(map, x, z) {
+  if(map.explorationSurface)return map.explorationSurface(x,z);
   let y = map.height(x, z), deck = false;
   for (const p of map.ports) {
     const dx=x-p.shore[0], dz=z-p.shore[1];
@@ -13,6 +14,7 @@ export function surface(map, x, z) {
   return { y, deck, swimming: !deck && y < -.75 };
 }
 export function pedestrianObstacles(map) {
+  if(map.pedestrianObstacles)return map.pedestrianObstacles;
   const out=[];
   const add=(p,u,v,w,d,h=5,turn=0)=>{
     const a=-Math.atan2(p.t[1],p.t[0])+turn;

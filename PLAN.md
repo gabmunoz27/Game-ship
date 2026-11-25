@@ -230,3 +230,7 @@ Se reemplazó el catálogo y la música sintetizada provisional por Tide of Morn
 ## Interruptor de reflejos (25/11/2026)
 
 Botón Reflejos: Sí/No debajo del sonido. Persiste en localStorage por navegador. Apagarlo omite por completo el render adicional de la escena reflejada y pone su mezcla a cero, conservando agua, espuma y movimiento. Las pruebas verifican que no renderiza al apagar y vuelve a hacerlo al activar.
+
+## Cuarto de pruebas (25/11/2026)
+
+Entrada independiente room.html, accesible desde el inventario, sin leer ni escribir la partida. Reutiliza exploración, modelo, cámara y controles táctiles del juego. Sala de 24 × 20 con paredes, carril libre, bloques de 0,3/0,6/0,9 m y dos pilares sólidos. Botón para reiniciar posición y regresar al mundo. No carga agua, archipiélago ni reflejos. El mapa de pruebas se resuelve por getMap pero queda fuera del catálogo de destinos de la campaña.
