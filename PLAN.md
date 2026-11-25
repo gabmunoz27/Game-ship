@@ -222,3 +222,7 @@ Publicación privada completada el 25/11/2026: https://loch-morag-mareas.aithana
 ## Cámara de tercera persona (25/11/2026)
 
 La vista principal sigue al barco desde atrás a 18 unidades y con elevación para mostrar casco, mástil y vela completos. En formato vertical aumenta la distancia para mantener el encuadre. Al desembarcar sigue a Ewan desde 3,6 unidades, con altura cercana a sus ojos; nadando baja con él. Rueda ajusta distancia, arrastre orbita y V alterna con la panorámica. Se restauran personaje, timonel y vela visibles. Este cambio sustituye la primera persona anterior.
+
+## Banda sonora nueva (25/11/2026)
+
+Se reemplazó el catálogo y la música sintetizada provisional por Tide of Morning, Last Ember of the City y Where the Moonlight Rests, copiadas de Descargas/musica para loch morag. Rotan en todos los mapas con las pausas existentes. La caché usa la ruta de archivo para evitar decodificar cada MP3 por mapa. Si un archivo falla, espera y prueba otra pieza; no vuelve a la música anterior.

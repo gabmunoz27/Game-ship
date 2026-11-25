@@ -1,10 +1,9 @@
 import { on, emit } from '../core/events.js';
 import { pickNext, gapSeconds } from '../sim/music.js';
-import { playSketch } from './sketch.js';
 // Reproductor de música. Elige pieza con sim/music.js, la toca, deja un silencio y elige otra.
 // Al cambiar de mapa funde la pieza que suena y, tras una pausa corta, entra la del mapa nuevo.
 // El navegador no deja sonar nada hasta el primer toque o tecla: ahí arranca.
-// Si falta el MP3 de una pieza, toca su boceto hecho en código (audio/sketch.js).
+// Si un archivo falla, espera y prueba otra pieza; no reproduce música provisional.
 import { levels, saveLevel } from './levels.js';
 const FADE = 3;
 let ac, master, current = null, history = [], timer = 0, started = false, muted = false;
@@ -17,11 +16,11 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 const decoded = new Map();
 async function playFile(track) {
   if (missing.has(track.id)) throw new Error('falta');
-  let buffer = decoded.get(track.id);
+  let buffer = decoded.get(track.file);
   if (!buffer) {
     const res = await fetch(import.meta.env.BASE_URL + track.file).catch(() => null);
     if (!res || !res.ok) { missing.add(track.id); throw new Error('falta'); }
-    buffer = await ac.decodeAudioData(await res.arrayBuffer()); decoded.set(track.id, buffer);
+    buffer = await ac.decodeAudioData(await res.arrayBuffer()); decoded.set(track.file, buffer);
   }
   const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buffer; g.gain.value = 0; src.connect(g).connect(master);
   const now = ac.currentTime; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(1, now + 2); src.start(now);
@@ -36,7 +35,7 @@ async function playNext(state) {
   history.push(track.id); if (history.length > 12) history.shift();
   let handle;
   try { handle = await playFile(track); info.source = 'mp3'; }
-  catch (e) { handle = playSketch(ac, master, track); info.source = 'boceto'; }
+  catch (e) { info.source = null; rest(state); info.status = 'archivo no disponible; reintentando'; return; }
   current = { track, handle };
   info.title = track.title; info.status = 'sonando';
   emit('music:started', { id: track.id, title: track.title, source: info.source });

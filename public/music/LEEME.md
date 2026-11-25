@@ -1,12 +1,9 @@
-# Música
+# Banda sonora
 
-Pon aquí los MP3 con estos nombres (3 por mapa). Mientras falte alguno, el juego toca una pieza provisional generada en código.
+Tres MP3 copiados de Descargas/musica para loch morag, conservando los originales:
 
-- lochMorag-1.mp3 · Mañana en el lago
-- lochMorag-2.mp3 · Turba y humo
-- lochMorag-3.mp3 · Regreso a Port Dun
-- kyle-1.mp3 · El Estrecho
-- kyle-2.mp3 · Hierro de Achnacarn
-- kyle-3.mp3 · Cebada al viento
+- Tide_of_Morning.mp3
+- Last_Ember_of_the_City.mp3
+- Where_the_Moonlight_Rests.mp3
 
-Para agregar más (por clima u hora del día), súmalas en src/data/music.js.
+Rotan en los tres mapas, sin repetir inmediatamente, con pausas de 40–90 segundos. El catálogo está en src/data/music.js. No se usa música sintetizada provisional.

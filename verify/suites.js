@@ -364,8 +364,8 @@ export const suites = {
     ['la partida con carga mojada sigue siendo JSON puro', () => { const s = at(fresh(), 'portDun'); cargo.add(s, 'barley', 2); s.weather = 'lluvia'; voyage.undock(s); assert.ok(voyage.dock(arrive(s, 'glenmore'), 'glenmore').ok); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); }]
   ],
   'sim/music': [
-    ['cada mapa tiene sus tres piezas y cada pieza su boceto', () => { for (const id of Object.keys(MAPS)) assert.equal(TRACKS.filter(t => t.map === id).length, 3, id);
-      for (const t of TRACKS) { assert.ok(t.sketch && t.sketch.mode && t.sketch.root && t.sketch.tempo, t.id); assert.ok(t.file.endsWith('.mp3'), t.id); } }],
+    ['cada mapa tiene tres piezas nuevas con archivos disponibles', () => { for (const id of Object.keys(MAPS)) assert.equal(TRACKS.filter(t => t.map === id).length, 3, id);
+      for (const t of TRACKS) { assert.equal(t.sketch, undefined); assert.ok(t.file.endsWith('.mp3'), t.id); assert.ok(existsSync(new URL('../public/' + t.file, import.meta.url)), t.file); } }],
     ['solo suenan piezas del mapa en el que estás', () => { const s = fresh(); s.map = 'kyle'; for (let i = 0; i < 20; i++) assert.equal(music.pickNext(s, [], i / 20).map, 'kyle'); }],
     ['nunca repite la pieza que acaba de sonar', () => { const s = fresh(); let h = []; for (let i = 0; i < 30; i++) { const t = music.pickNext(s, h, (i * .37) % 1); assert.notEqual(t.id, h[h.length - 1]); h.push(t.id); } }],
     ['en tres piezas seguidas suenan las tres', () => { const s = fresh(), h = []; for (let i = 0; i < 3; i++) h.push(music.pickNext(s, h, .5).id); assert.equal(new Set(h).size, 3); }],
