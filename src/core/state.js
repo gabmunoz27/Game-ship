@@ -22,6 +22,7 @@ export function createState(mapId = FIRST_MAP) {
     shipyard: {}, // materiales ya entregados para cada mejora: { reinforced_hull: { oak_wood: 4 } }
     introSeen: false, intro: null,
     explorer: { active: false },
+    combat: null, // Activado en el cuarto de pruebas; la campaña conserva su estado independiente.
     quests: {}, traffic: [], vesselDamage: {}, vesselContacts: [], collisionTime: 0,
     villages,
     lastPort: 'portDun', nearVillage: null, nearPort: null, nearExit: null, docked: null,

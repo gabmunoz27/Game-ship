@@ -1,3 +1,8 @@
+import combatAudio from './audio/combat.js';
+import { stepCombat } from './sim/combat.js';
+import combatWorld from './world/combat.js';
+import combatInput from './world/combatInput.js';
+import combatUI from './ui/combat.js';
 import { register, initAll, buildAll, updateAll } from './core/systems.js';
 import { createRoomState } from './sim/testRoom.js';
 import { stepExplorer } from './sim/exploration.js';
@@ -9,7 +14,7 @@ import root from './ui/root.js';
 import controls from './ui/touchControls.js';
 import roomUI from './ui/testRoom.js';
 // Entrada independiente: reutiliza locomoción y cámara sin cargar el archipiélago ni guardar la partida.
-[scene,{id:'walking',label:'Locomoción',update:(ctx,dt)=>stepExplorer(ctx.state,dt)},room,explorer,input,root,controls,roomUI].forEach(register);
+[scene,{id:'combat',label:'Reglas de combate',update:(ctx,dt)=>stepCombat(ctx.state,dt)},{id:'walking',label:'Locomoción',update:(ctx,dt)=>stepExplorer(ctx.state,dt)},room,explorer,combatWorld,input,combatInput,root,controls,roomUI,combatUI,combatAudio].forEach(register);
 const ctx={state:createRoomState(),canvas:document.getElementById('c'),time:0};
 initAll(ctx);buildAll(ctx);
 let last=performance.now();

@@ -58,13 +58,13 @@ export function createCharacter(gltf) {
   const bone = name => body.getObjectByName('mixamorig' + name) || body.getObjectByName('mixamorig:' + name);
   const B = {};
   for (const n of ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'HeadTop_End', 'LeftArm', 'LeftForeArm', 'LeftHand',
-    'RightArm', 'RightForeArm', 'RightHand', 'LeftFoot', 'RightFoot']) B[n] = bone(n);
+    'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'LeftFoot', 'RightFoot']) B[n] = bone(n);
   let skeleton = null;
   body.traverse(o => { if (o.isSkinnedMesh && !skeleton) skeleton = o.skeleton; });
   const ok = skeleton && ['Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'].every(n => B[n]);
 
   // ---- Poses desde el reposo en T. El personaje mira a +Z; su izquierda es +X. ----
-  const posed = ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'].filter(n => B[n]);
+  const posed = ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'LeftFoot', 'RightFoot'].filter(n => B[n]);
   const at = (o, dx, dy, dz) => o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(dx, dy, dz));
   const toward = (from, point) => point.sub(from.getWorldPosition(new THREE.Vector3())).normalize();
   function pose(name, shape) {
@@ -77,13 +77,35 @@ export function createCharacter(gltf) {
     return new THREE.AnimationClip(name, 1, tracks);
   }
   const tiltHead = () => { if (B.HeadTop_End) aim(B.Head, B.HeadTop_End, V(-.14, 1, .06)); };   // ladea la cabeza hacia la mano
+  const legs=(bend,spread=0)=>{
+    for(const [side,sign] of [['Left',1],['Right',-1]]) {
+      if(B[side+'UpLeg']&&B[side+'Leg']&&B[side+'Foot']) {
+        aim(B[side+'UpLeg'],B[side+'Leg'],V(sign*spread,-1,bend));
+        aim(B[side+'Leg'],B[side+'Foot'],V(sign*spread*.5,-1,-bend));
+      }
+    }
+  };
+  const guard=()=>{
+    aim(B.LeftArm,B.LeftForeArm,V(.3,-.7,.6));aim(B.LeftForeArm,B.LeftHand,V(-.1,.8,.7));
+    aim(B.RightArm,B.RightForeArm,V(-.3,-.7,.6));aim(B.RightForeArm,B.RightHand,V(.1,.8,.7));
+  };
   const clips = !ok ? null : {
+    saltoSube:pose('saltoSube',()=>{legs(.8,.12);aim(B.LeftArm,B.LeftForeArm,V(.5,.3,.5));aim(B.RightArm,B.RightForeArm,V(-.5,.3,.5));}),
+    saltoBaja:pose('saltoBaja',()=>{legs(.25,.12);aim(B.LeftArm,B.LeftForeArm,V(.9,-.3,.2));aim(B.RightArm,B.RightForeArm,V(-.9,-.3,.2));}),
+    guardia:pose('guardia',guard),
+    puno:pose('puno',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.1,.05,1));aim(B.RightForeArm,B.RightHand,V(0,.02,1));}),
+    espadaA:pose('espadaA',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.4,.8,.2));aim(B.RightForeArm,B.RightHand,V(.2,.8,-.2));}),
+    espadaB:pose('espadaB',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.1,-.3,1));aim(B.RightForeArm,B.RightHand,V(.2,-.5,1));}),
+    disparo:pose('disparo',()=>{aim(B.RightArm,B.RightForeArm,V(-.2,0,1));aim(B.RightForeArm,B.RightHand,V(.1,0,1));aim(B.LeftArm,B.LeftForeArm,V(.3,-.3,.8));aim(B.LeftForeArm,B.LeftHand,V(-.5,.3,1));}),
+    esquive:pose('esquive',()=>{guard();legs(1,.15);if(B.Spine)B.Spine.rotation.x+=.35;}),
     quieto: pose('quieto'),
     nadarA: pose('nadarA', () => {
+      legs(.5,.3);
       aim(B.LeftArm,B.LeftForeArm,V(.5,.6,.8)); aim(B.RightArm,B.RightForeArm,V(-.5,.6,.8));
       aim(B.LeftForeArm,B.LeftHand,V(.2,.5,1)); aim(B.RightForeArm,B.RightHand,V(-.2,.5,1));
     }),
     nadarB: pose('nadarB', () => {
+      legs(0,.05);
       aim(B.LeftArm,B.LeftForeArm,V(1,-.2,.2)); aim(B.RightArm,B.RightForeArm,V(-1,-.2,.2));
       aim(B.LeftForeArm,B.LeftHand,V(.3,-1,.1)); aim(B.RightForeArm,B.RightHand,V(-.3,-1,.1));
     }),
@@ -140,7 +162,7 @@ export function createCharacter(gltf) {
   const approach = (x, target, rate, dt) => x + (target - x) * Math.min(1, dt * rate);
 
   return {
-    root, head: B.Head,
+    root, head: B.Head, rightHand: B.RightHand,
     /**
      * speed: metros por segundo (0 = quieto).
      * opts.talking: está hablando (mueve las manos y asiente). opts.scratch: false para que no se rasque la cabeza.
@@ -163,7 +185,7 @@ export function createCharacter(gltf) {
       else if (canScratch && (nextScratch -= dt) <= 0) { scratchLeft = 2.4; nextScratch = 7 + Math.random() * 7; }
       scratch = approach(scratch, scratchLeft > 0 && canScratch ? 1 : 0, 5, dt);
 
-      walk.setEffectiveWeight(opts.swimming ? 0 : moving);
+      walk.setEffectiveWeight(opts.swimming || opts.airborne || opts.action ? 0 : moving);
       walk.timeScale = THREE.MathUtils.clamp(speed / WALK_SPEED, .4, 2.2);
       if (clips) {
         const t = talk * (1 - scratch), s = scratch, scrub = .5 + .5 * Math.sin(clock * 15);
@@ -179,6 +201,21 @@ export function createCharacter(gltf) {
         const stroke = .5 + .5 * Math.sin(clock * (speed > .1 ? 4.5 : 2));
         act.nadarA.setEffectiveWeight(swim * stroke); act.nadarB.setEffectiveWeight(swim * (1-stroke));
       }
+      if(clips) {
+        for(const key of ['saltoSube','saltoBaja','guardia','puno','espadaA','espadaB','disparo','esquive'])act[key].setEffectiveWeight(0);
+        const special=!opts.swimming&&(opts.airborne||opts.action);
+        if(special) {
+          for(const key of Object.keys(act))act[key].setEffectiveWeight(0);
+          if(opts.airborne){const up=THREE.MathUtils.smoothstep(opts.vy||0,-1,2);act.saltoSube.setEffectiveWeight(up);act.saltoBaja.setEffectiveWeight(1-up);}
+          else if(opts.action==='dodge')act.esquive.setEffectiveWeight(1);
+          else if(opts.action==='pistol'||opts.action==='reload')act.disparo.setEffectiveWeight(1);
+          else {
+            const strike=Math.sin(Math.min(1,opts.progress||0)*Math.PI);
+            if(opts.action==='sword'){act.espadaA.setEffectiveWeight(1-strike);act.espadaB.setEffectiveWeight(strike);}
+            else {act.guardia.setEffectiveWeight(1-strike);act.puno.setEffectiveWeight(strike);}
+          }
+        } else if(opts.armed&&!opts.swimming&&moving<.05){act.quieto.setEffectiveWeight(0);act.guardia.setEffectiveWeight(1);}
+      }
       mixer.update(dt);
 
       // Respiración: el pecho sube y baja cada ~3,5 s. Al hablar, la cabeza acompaña con un leve asentir.
@@ -187,7 +224,7 @@ export function createCharacter(gltf) {
       added.hx = (opts.look?.x || 0) + Math.sin(talkClock * 5.3) * .045 * talk * (1 - scratch) - breath * .01;
       added.hy = (opts.look?.y || 0) + Math.sin(talkClock * 2.1) * .06 * talk;
       shift(1);
-      ground();
+      if(!opts.airborne&&!opts.swimming)ground();
     }
   };
 }

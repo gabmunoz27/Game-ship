@@ -131,3 +131,9 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 - HUD e inventario: `src/ui/worldHud.js`; controles táctiles: `src/ui/touchControls.js`.
 - Cámara de tercera persona y panorámica: `src/world/scene.js`, tecla V.
 - `mobile-site/` es una copia de publicación independiente; `exports/` contiene copias locales. No versionar sus compilados en este repositorio.
+
+## Combate de práctica
+
+- Datos: `src/data/combat.js`; reglas: `src/sim/combat.js`; arena independiente: `src/roomMain.js`.
+- Dibujo: `src/world/combat.js`, `combatKit.js`; controles: `combatInput.js`, `src/ui/combat.js`; sonidos: `src/audio/combat.js`.
+- Poses de combate, salto y nado: `src/world/characterModel.js`; presentación de Ewan: `src/world/explorer.js`.

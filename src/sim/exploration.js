@@ -1,3 +1,4 @@
+import { COMBAT } from '../data/combat.js';
 import { mapOf } from '../maps/index.js';
 import { surface, pedestrianObstacles, obstructed } from '../maps/exploration.js';
 import { emit } from '../core/events.js';
@@ -11,7 +12,7 @@ export function setWalking(s,x=0,z=0,run=false) {
 }
 export function jump(s) {
   const p=s.explorer;
-  if(!p?.active||s.intro||!p.grounded||p.swimming)return false;
+  if(!p?.active||s.intro||!p.grounded||p.swimming||s.combat?.dodge||s.combat?.attack||(s.combat&&s.combat.hp<=0))return false;
   p.vy=6; p.grounded=false; return true;
 }
 export function canBoard(s) {
@@ -48,15 +49,18 @@ export function stepExplorer(s,dt) {
   if(!exploring(s)||s.intro||dt<=0)return;
   const p=s.explorer,map=mapOf(s),obs=obstacles(map),steps=Math.max(1,Math.ceil(dt/.025)),h=dt/steps;
   for(let i=0;i<steps;i++) {
-    const input=p.input||{x:0,z:0}, speed=p.swimming?2.5:input.run?6:3;
+    const c=s.combat, input=c?.dodge||p.input||{x:0,z:0};
+    const speed=c&&c.hp<=0?0:c?.dodge?COMBAT.dodgeSpeed:(p.swimming?2.5:input.run?6:3)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
     const oldX=p.x,oldZ=p.z;
     for(const axis of ['x','z']) {
       const x=p.x+(axis==='x'?input.x*speed*h:0),z=p.z+(axis==='z'?input.z*speed*h:0),floor=surface(map,x,z);
       const rise=floor.y-surface(map,p.x,p.z).y;
-      if(!obstructed(map,obs,x,z,p.y) && (floor.y<=p.y+.45 || rise<.18)) {p.x=x;p.z=z;}
+      const bodyBlocked=s.combat?.targets.some(t=>t.hp>0&&Math.hypot(x-t.x,z-t.z)<.65&&p.y<1.8);
+      if(!bodyBlocked&&!obstructed(map,obs,x,z,p.y) && (floor.y<=p.y+.45 || rise<.18)) {p.x=x;p.z=z;}
     }
     p.speed=Math.hypot(p.x-oldX,p.z-oldZ)/h;
-    if(input.x||input.z)p.heading=Math.atan2(input.x,input.z);
+    if(c?.attack)p.heading=c.attack.heading;
+    else if(!c?.dodge&&(input.x||input.z))p.heading=Math.atan2(input.x,input.z);
     const ground=surface(map,p.x,p.z), level=ground.swimming?-.55:ground.y;
     p.vy-=16*h;p.y+=p.vy*h;
     if(p.y<=level) {p.y=level;p.vy=0;p.grounded=true;} else p.grounded=false;

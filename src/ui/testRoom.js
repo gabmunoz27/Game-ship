@@ -3,7 +3,7 @@ export default {
   id:'roomUI',label:'Controles del cuarto de pruebas',
   init(ctx) {
     const panel=document.createElement('section');panel.className='room-panel';
-    panel.innerHTML='<h1>Cuarto de pruebas</h1><p>Camina, corre y salta. Bloques bajos: salto y aterrizaje. Pilares: colisiones. Carril izquierdo: carrera.</p><p class="room-keys">WASD · Shift: correr · Espacio: saltar<br>Arrastra con botón derecho: cámara</p><output></output><div><button>Volver al inicio</button><a href="./">Volver al mundo</a></div><small>Esta sala no modifica tu partida.</small>';
+    panel.innerHTML='<h1>Cuarto de pruebas</h1><p>Combate de práctica: 1 puños · 2 espada · 3 pistola. El muñeco rojo contraataca cuando te acercas. Bloques: saltos.</p><p class="room-keys">WASD · Shift: correr · Espacio: saltar<br>Arrastra con botón derecho: cámara</p><output></output><div><button>Volver al inicio</button><a href="./">Volver al mundo</a></div><small>Esta sala no modifica tu partida.</small>';
     ctx.ui.root.append(panel);this.output=panel.querySelector('output');
     panel.querySelector('button').onclick=e=>{resetRoom(ctx.state);ctx.cam.yaw=Math.PI;ctx.cam.pitch=0;e.target.blur();};
   },

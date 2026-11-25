@@ -234,3 +234,11 @@ Botón Reflejos: Sí/No debajo del sonido. Persiste en localStorage por navegado
 ## Cuarto de pruebas (25/11/2026)
 
 Entrada independiente room.html, accesible desde el inventario, sin leer ni escribir la partida. Reutiliza exploración, modelo, cámara y controles táctiles del juego. Sala de 24 × 20 con paredes, carril libre, bloques de 0,3/0,6/0,9 m y dos pilares sólidos. Botón para reiniciar posición y regresar al mundo. No carga agua, archipiélago ni reflejos. El mapa de pruebas se resuelve por getMap pero queda fuera del catálogo de destinos de la campaña.
+
+## Prototipo de combate y animación (25/11/2026)
+
+- Combate habilitado únicamente en room.html: 1 puños, 2 espada, 3 pistola; clic/F ataca hacia la cámara, Q esquiva según el movimiento (hacia atrás si está quieto), R recarga. Hay botones táctiles.
+- Vida y resistencia, cadencias, alcance/arco, daño único por ataque, pistola de tres disparos y recarga, bloqueo por obstáculos; esquive con movimiento limitado por colisiones y protección breve. Tres blancos con vida; el rojo avisa con un círculo antes de contraatacar. Fuera de combate se detiene el movimiento; Volver al inicio restaura blancos y jugador. Es una arena de práctica, sin enemigos móviles ni combate naval todavía.
+- Reglas en sim/combat.js, valores en data/combat.js, representación y armas geométricas en world/combat.js y combatKit.js, controles en combatInput.js y ui/combat.js. Sonidos cortos sintetizados en audio/combat.js.
+- Salto: poses de subida/caída, piernas flexionadas, brazos de equilibrio y amortiguación visual al aterrizar. Nado: brazos y piernas alternan, inclinación progresiva según movimiento y flotación suave. Aplicado al personaje del mundo y la sala, usando el esqueleto existente sin nuevos modelos.
+- Pruebas de daño, dirección, alcance, munición, recarga, obstáculos, esquive, contraataque, reinicio y estado JSON. Validación del esqueleto real de Ewan sin texturas: poses finitas de salto/nado/ataques. Safari permite revisar escena e interfaz, pero su pausa en segundo plano limita la revisión continua de animaciones.
