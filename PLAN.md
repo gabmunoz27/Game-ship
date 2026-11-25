@@ -205,3 +205,16 @@ Los reflejos restauran el viewport del render target activo, sin sustituirlo por
 - Pinos y acantilados comparten distribución matemática en `maps/shared.js` para que dibujo y colisión coincidan. La consulta de obstáculos usa celdas espaciales.
 - `?aPie&villa=portDun` abre una partida de prueba ya desembarcada, sin alterar el guardado normal; admite las otras villas y `mapa=kyle`.
 - Verificación: pruebas de locomoción, diagonal, salto, playa/agua, muelles de ambos mapas, colisiones, límites, regreso, guardado y liberación de controles. Revisadas visualmente las vistas de nado y muelle; la reproducción continua en Safari estuvo limitada por su pausa de pestañas en segundo plano.
+
+
+## Archipiélago, HUD y acceso móvil (24/11/2026)
+
+- El mapa inicial ahora es `archipelago`: 17 regiones ubicadas según la carta ilustrada. Villa del Bosque, Puerto Marea, Villa Interior y Bahía Comercial están abiertas; las otras 13 tienen terreno y siluetas de edificios visibles, pero un límite de simulación impide entrar en barco, caminando o nadando. Son representaciones iniciales, sin interiores ni comercio en las regiones bloqueadas.
+- Los identificadores de las cuatro villas se conservan para mantener encargos y partidas. Las partidas anteriores migran al puerto inicial conservando progreso. Los mapas antiguos siguen disponibles mediante parámetros de prueba. El tráfico móvil de esos mapas y su progresión de salidas no se han adaptado todavía al archipiélago.
+- Inventario con I o botón sobre el mapa: monedas, bodega y objetos. Brújula con rumbo, objetivo, hora de franja y día; misiones con adorno dorado. La carta abre únicamente cuatro fichas disponibles, sin viaje instantáneo.
+- Primera persona por defecto: WASD/flechas, Espacio para acelerar; botón derecho/central para mirar; V recupera vista exterior. A pie: Shift corre, Espacio salta y E sube/baja del bote.
+- Celular: joystick, acelerar/correr, salto y arrastre del paisaje; resolución y terreno reducidos para aligerar GPU. La partida se guarda por navegador, sin sincronización entre dispositivos.
+- Copia estática independiente en `exports/Loch-Morag-2026-11-24`; publicación privada gestionada por Sites en `mobile-site`. Ambas carpetas quedan fuera del repositorio principal.
+- Verificación: suites de atlas, bloqueo, migración y controles; verify y build. Safari permitió comprobar primer cuadro 3D, inventario y estados del atlas; su animación en segundo plano limita la prueba continua. Falta prueba en un teléfono físico.
+
+Publicación privada completada el 25/11/2026: https://loch-morag-mareas.aithana.chatgpt.site. La copia local incluye Abrir-online.html con el enlace y Abrir-juego.command para servir sus archivos.

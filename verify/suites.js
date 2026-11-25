@@ -1,3 +1,4 @@
+import { atlasChecks } from './atlas.js';
 import { explorationChecks } from './exploration.js';
 import * as intro from '../src/sim/intro.js';
 import { inputChecks } from './inputControls.js';
@@ -35,7 +36,7 @@ import { synthesize } from '../src/audio/synth.js';
 import * as music from '../src/sim/music.js';
 import { TRACKS } from '../src/data/music.js';
 
-const fresh = () => { clear(); return createState(); };
+const fresh = () => { clear(); return createState('lochMorag'); };
 const moveTo = (s, x, z) => { s.boat.x = x; s.boat.z = z; };
 // Los tests de comercio llegan al amarre; estar en el radio de la villa ya no basta para atracar.
 const arrive = (s, id) => {
@@ -47,6 +48,7 @@ const arrive = (s, id) => {
 const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
+  'atlas y regiones bloqueadas': atlasChecks,
   'exploración a pie y nadando': explorationChecks,
   'world/controles': inputChecks,
   'sim/timón manual': helmChecks,

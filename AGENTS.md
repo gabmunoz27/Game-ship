@@ -60,7 +60,7 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Forma de un mapa, sus muelles y salidas | `src/maps/lochMorag.js`, `src/maps/kyle.js` |
 | Huella de la cubierta y pilotes, colisión del casco y rutas | `src/maps/shared.js`, `src/sim/navigation.js`, `src/sim/pathfind.js`, dibujo en `src/world/villages.js` |
 | Radio de llegada, rótulo y acercamiento | `src/data/villages.js` (arrivalRadius), `src/sim/navigation.js`, `src/ui/villageLabel.js`, `src/world/scene.js` |
-| Bodega siempre visible | `src/ui/cargoBar.js`, `src/ui/icons.js`, `src/ui/ui.css` |
+| Bodega dentro del inventario | `src/ui/cargoBar.js`, `src/ui/icons.js`, `src/ui/ui.css` |
 | Sonido de inicio de rumbo y arrastre | `src/world/input.js`, `src/sim/navigation.js`, `src/audio/sfx.js` |
 | Un mapa nuevo | archivo nuevo en `src/maps/` + sumarlo en `src/maps/index.js` (ver `PLAN.md`) |
 | Cómo se ve una villa | `src/world/glenmore.js`, `achnacarn.js`, `strathlinn.js`; Port Dun usa `world/portDun.js`; los muelles principales usan `world/villages.js` |
@@ -114,7 +114,7 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 ## Antes de dar un cambio por bueno
 
 1. `npm run verify` dice "Todo en orden.". Si cambias una regla, ajusta o suma su prueba en `verify/suites.js`.
-2. `npm run dev` y míralo en el navegador. Con F2 (o tocando las monedas) se abre la vista de desarrollador para saltar a cualquier lugar, hora o clima.
+2. `npm run dev` y míralo en el navegador. Con F2 se abre la vista de desarrollador para saltar a cualquier lugar, hora o clima.
 3. Haz un commit con un mensaje en español que diga qué cambió y por qué.
 
 ## Cosas que no hay que hacer
@@ -124,3 +124,10 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 - No reescribir un archivo entero para un cambio chico; cambiar solo lo necesario.
 - No subir `node_modules/` ni `dist/`.
 - Textos del juego en español.
+
+## Mundo y móvil
+
+- Atlas y acceso: `src/data/atlas.js`, `src/maps/archipelago.js`, `src/world/regions.js`; bloqueo en mapas/simulación, nunca solo en la interfaz.
+- HUD e inventario: `src/ui/worldHud.js`; controles táctiles: `src/ui/touchControls.js`.
+- Cámara de primera persona y exterior: `src/world/scene.js`, tecla V.
+- `mobile-site/` es una copia de publicación independiente; `exports/` contiene copias locales. No versionar sus compilados en este repositorio.

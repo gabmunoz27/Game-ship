@@ -10,7 +10,7 @@ function fixture(test) {
   const add=store=>(name,fn)=>{(store[name]??=[]).push(fn);};
   globalThis.addEventListener=add(windowEvents);
   globalThis.document={hidden:false,addEventListener:add(documentEvents)};
-  const ctx={state:createState(),cam:{pan:new THREE.Vector3(),panLimit:18,free:false},
+  const ctx={state:createState('lochMorag'),cam:{pan:new THREE.Vector3(),panLimit:18,free:false},
     camera:new THREE.OrthographicCamera(-50,50,36,-36,1,600),
     canvas:{addEventListener:add(canvasEvents),getBoundingClientRect:()=>({left:0,top:0,width:1000,height:720}),setPointerCapture(){}}};
   const fire=(store,type,extra={})=>{
@@ -23,6 +23,11 @@ function fixture(test) {
   finally{clear();if(oldAdd===undefined)delete globalThis.addEventListener;else globalThis.addEventListener=oldAdd;if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;}
 }
 export const inputChecks=[
+ ['caminar en primera persona sigue la dirección de la mirada',()=>fixture((ctx,w)=>{
+   w('keydown',{code:'KeyE'});ctx.cam.firstPerson=true;ctx.cam.yaw=-Math.PI/2;
+   w('keydown',{code:'KeyW'});assert(ctx.state.explorer.input.x<-.99);assert(Math.abs(ctx.state.explorer.input.z)<.001);
+   ctx.overlayOpen=true;w('blur');w('keydown',{code:'KeyW'});assert.equal(ctx.state.explorer.input.x,0);
+ })],
  ['exploración separa los controles del timón y libera las teclas',()=>fixture((ctx,w)=>{
    w('keydown',{code:'KeyE'});assert(ctx.state.explorer.active);assert(ctx.state.explorer.swimming);
    w('keydown',{code:'KeyW'});w('keydown',{code:'ShiftLeft'});

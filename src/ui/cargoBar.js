@@ -11,7 +11,7 @@ export default {
     bar.setAttribute('aria-label', 'Bodega');
     bar.innerHTML = '<strong></strong><div class="cargo-slots"></div><output hidden></output>';
     const [summary, slots, detail] = bar.children;
-    ui.bottom.append(bar);
+    ui.inventory.querySelector('.inventory-cargo').append(bar);
     let timer;
     slots.addEventListener('click', e => {
       const slot = e.target.closest('button');

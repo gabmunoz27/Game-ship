@@ -34,6 +34,7 @@ export default {
     // niebla: con la cámara a ~195 de distancia, el barco queda claro y lo lejano se pierde
     const fog = ctx.scene.fog; fog.color.lerpColors(FOG_DAY, FOG_NIGHT, night);
     fog.near = now.fog > .01 ? 200 - now.fog * 45 : 2000; fog.far = now.fog > .01 ? 200 + (1 - now.fog) * 260 + 40 : 2001;
+    if(ctx.cam.firstPerson && now.fog<.01){fog.near=400;fog.far=1100;}
     // lluvia alrededor del barco, inclinada por el viento
     rain.count = Math.round(DROPS * now.rain); rain.visible = rain.count > 0;
     velocity.set(38 * (.25 + now.wind * .3), -38, 0);

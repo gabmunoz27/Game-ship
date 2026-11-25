@@ -5,7 +5,7 @@ import { vessels, condition, blocksVesselMotion, tickContacts, hitVessel } from 
 import { stepTraffic } from '../src/sim/traffic.js';
 import { mapOf } from '../src/maps/index.js';
 import { goTo } from '../src/sim/dev.js';
-const fresh=()=>{const s=createState();Object.assign(s.boat,{x:30,z:0,heading:0});return s;};
+const fresh=()=>{const s=createState('lochMorag');Object.assign(s.boat,{x:30,z:0,heading:0});return s;};
 const run=(s,n=20)=>{for(let i=0;i<n;i++)step(s,.05);};
 export const helmChecks=[
  ['teclas sustituyen el rumbo, aceleran y sueltan con inercia',()=>{

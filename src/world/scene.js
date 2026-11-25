@@ -4,11 +4,12 @@ import { createFinish } from './finish.js';
 // Renderizador, luz y cámara. Sol bajo para sombras largas; cámara ortográfica inclinada, como un mapa en relieve.
 const SUN_DIR = new THREE.Vector3(70, 50, -42).normalize(), CAM_OFF = new THREE.Vector3(0, 160, 112);
 const focus = new THREE.Vector3(), goal = new THREE.Vector3();
-let renderer, camera, sun, cam, finish;
+let renderer, camera, firstCamera, sun, cam, finish;
 
 function resize(canvas) {
   const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
   finish?.resize(w, h);
+  if(firstCamera){firstCamera.aspect=w/h;firstCamera.updateProjectionMatrix();}
   const a = w / h, vh = a < 1 ? cam.h * 1.25 : cam.h;
   Object.assign(camera, { left: -vh * a / 2, right: vh * a / 2, top: vh / 2, bottom: -vh / 2 }); camera.updateProjectionMatrix();
   // si se aleja mucho la cámara, la sombra del sol cubre más terreno
@@ -20,7 +21,8 @@ export default {
   init(ctx) {
     const canvas = ctx.canvas;
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    ctx.mobile = matchMedia('(pointer:coarse)').matches;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, ctx.mobile ? 1.25 : 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -33,15 +35,16 @@ export default {
     sun.shadow.bias = -.0006; sun.shadow.normalBias = .35;
     scene.add(sun, sun.target);
     camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
+    firstCamera = new THREE.PerspectiveCamera(68, 1, .08, 1400);
     const world = new THREE.Group(); world.name = 'mapa'; scene.add(world);   // aquí va todo lo que cambia con el mapa
     // ctx.cam: zoom (h = alto visible), límites, y cámara libre (free) que mira a cam.target en vez de al barco. La usa la vista de desarrollador.
-    cam = { h: 72, min: 30, max: 95, free: false, pan: new THREE.Vector3(), panLimit: 18, panning: false, target: new THREE.Vector3(), apply: () => resize(canvas) };
-    Object.assign(ctx, { cam, cameraFocus: focus, scene, world, camera, renderer, lights: { sun, hemi }, sunDir: SUN_DIR.clone(), night: 0 });
+    cam = { firstPerson: true, yaw: 0, yawOffset: 0, pitch: -.06, h: 72, min: 30, max: 95, free: false, pan: new THREE.Vector3(), panLimit: 18, panning: false, target: new THREE.Vector3(), apply: () => resize(canvas) };
+    Object.assign(ctx, { cam, cameraFocus: focus, scene, world, camera, firstCamera, viewCamera: firstCamera, renderer, lights: { sun, hemi }, sunDir: SUN_DIR.clone(), night: 0 });
     focus.set(ctx.state.boat.x, 0, ctx.state.boat.z);
-    finish = createFinish(renderer, scene, camera);
+    finish = createFinish(renderer, scene, camera, ctx.mobile);
     resize(canvas);
     addEventListener('resize', () => resize(canvas));
-    canvas.addEventListener('wheel', e => { e.preventDefault(); cam.h = Math.max(cam.min, Math.min(cam.max, cam.h * (e.deltaY > 0 ? 1.08 : .93))); resize(canvas); }, { passive: false });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); if(cam.firstPerson&&!cam.free){firstCamera.fov=Math.max(45,Math.min(85,firstCamera.fov+(e.deltaY>0?2:-2)));firstCamera.updateProjectionMatrix();return;} cam.h = Math.max(cam.min, Math.min(cam.max, cam.h * (e.deltaY > 0 ? 1.08 : .93))); resize(canvas); }, { passive: false });
   },
   update(ctx, dt) {
     // Cerca de un muelle la cámara se corre hacia el pueblo para que se vea entero.
@@ -64,7 +67,18 @@ export default {
       camera.updateProjectionMatrix();
     }
     camera.position.copy(focus).add(CAM_OFF); camera.lookAt(focus);
+    const first = cam.firstPerson && !cam.free && !s.intro;
+    ctx.viewCamera = first ? firstCamera : camera;
+    if(first) {
+      const walking=!!s.explorer?.active,b=s.boat;
+      const yaw=walking?cam.yaw:Math.PI/2-b.heading+cam.yawOffset;
+      ctx.viewYaw=yaw;
+      firstCamera.position.set(walking?actor.x:b.x-Math.cos(b.heading)*2.1, walking?actor.y+(actor.swimming?.95:1.55):2.9, walking?actor.z:b.z-Math.sin(b.heading)*2.1);
+      const cp=Math.cos(cam.pitch);
+      firstCamera.lookAt(firstCamera.position.x+Math.sin(yaw)*cp,firstCamera.position.y+Math.sin(cam.pitch),firstCamera.position.z+Math.cos(yaw)*cp);
+      firstCamera.updateMatrixWorld();
+    }
     sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(ctx.sunDir, 180);
   },
-  render(ctx) { finish.render(ctx.introCamera || camera); }
+  render(ctx) { finish.render(ctx.introCamera || ctx.viewCamera || camera); }
 };

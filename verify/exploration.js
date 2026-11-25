@@ -6,13 +6,13 @@ import { leaveBoat, board, canBoard, setWalking, jump, stepExplorer } from '../s
 import { step, plotCourse, setHelm } from '../src/sim/navigation.js';
 import { cross } from '../src/sim/travel.js';
 function docked() {
-  const s=createState(),p=mapOf(s).portOf('portDun');
+  const s=createState('lochMorag'),p=mapOf(s).portOf('portDun');
   Object.assign(s.boat,{x:p.berth[0],z:p.berth[1],heading:p.berthHeading});s.docked='portDun';leaveBoat(s);return s;
 }
 export const explorationChecks=[
  ['los muelles de todos los mapas permiten desembarcar y volver',()=>{
    for(const map of Object.values(MAPS)) for(const port of map.ports) {
-     const s=createState();s.map=map.id;s.docked=port.village;
+     const s=createState('lochMorag');s.map=map.id;s.docked=port.village;
      Object.assign(s.boat,{x:port.berth[0],z:port.berth[1]});
      assert(leaveBoat(s));assert(!s.explorer.swimming);assert(canBoard(s));assert(board(s));
    }
@@ -33,7 +33,7 @@ export const explorationChecks=[
    stepExplorer(s,1);assert.equal(s.explorer.y,y);assert(s.explorer.grounded);
  }],
  ['nadar, salir por la playa y regresar al agua',()=>{
-   const s=createState(),m=mapOf(s),port=m.portOf('portDun');leaveBoat(s);assert(s.explorer.swimming);assert(!jump(s));
+   const s=createState('lochMorag'),m=mapOf(s),port=m.portOf('portDun');leaveBoat(s);assert(s.explorer.swimming);assert(!jump(s));
    // Playa despejada a la derecha del muelle, con entrada gradual.
    const p=s.explorer; p.x=port.shore[0]+port.t[0]*10-port.n[0]*5;p.z=port.shore[1]+port.t[1]*10-port.n[1]*5;
    p.y=-.55;p.swimming=true;setWalking(s,...port.n);stepExplorer(s,5);assert(!p.swimming);assert(p.y>=0);

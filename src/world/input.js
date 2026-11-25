@@ -13,7 +13,7 @@ export default {
     const aim = (e, quiet) => {
       const r = ctx.canvas.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, ctx.camera);
+      ray.setFromCamera(ndc, ctx.viewCamera || ctx.camera);
       if (!ray.ray.intersectPlane(plane, hit)) return;
       const res = plotCourse(ctx.state, hit.x, hit.z, started);
       if (res.ok) started = true;
@@ -22,9 +22,17 @@ export default {
     const keys = new Set();
     const controls = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE']);
     const blocked = e => e.metaKey || e.ctrlKey || e.altKey || ctx.state.intro || (ctx.state.docked && e.code !== 'KeyE') || ctx.cam.free
-      || ctx.devOpen || ctx.transitioning || e.target?.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]') || (e.code !== 'KeyE' && e.target?.closest?.('button'));
-    const send = () => { if (exploring(ctx.state)) { setWalking(ctx.state, Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')), Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')), keys.has('ShiftLeft') || keys.has('ShiftRight')); return; } setHelm(ctx.state, Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown')),
-      Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')), keys.has('Space')); };
+      || ctx.devOpen || ctx.overlayOpen || ctx.transitioning || e.target?.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]') || (e.code !== 'KeyE' && e.target?.closest?.('button'));
+    const send = () => {
+      const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+      const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
+      if(exploring(ctx.state)) {
+        const yaw=ctx.cam.yaw||0,first=ctx.cam.firstPerson&&!ctx.cam.free;
+        setWalking(ctx.state,first?-Math.cos(yaw)*x-Math.sin(yaw)*z:x,first?Math.sin(yaw)*x-Math.cos(yaw)*z:z,keys.has('ShiftLeft')||keys.has('ShiftRight'));return;
+      }
+      setHelm(ctx.state,-z,x,keys.has('Space'));
+    };
+    addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!blocked(e)){e.preventDefault();ctx.cam.firstPerson=!ctx.cam.firstPerson;}});
     const reset = () => { keys.clear(); setHelm(ctx.state); setWalking(ctx.state); held = false; pan = null; ctx.cam.panning = false; };
     addEventListener('keydown', e => {
       if (!controls.has(e.code) || blocked(e)) return;
@@ -39,10 +47,11 @@ export default {
     document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
     for (const event of ['dock:entered','map:changed','dev:moved','intro:step','controls:release']) on(event, reset);
     let held = false, last = 0, pan = null;
+    ctx.canvas.addEventListener('contextmenu', e=>e.preventDefault());
     ctx.canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
     ctx.canvas.addEventListener('pointerdown', e => {
-      if (!e.isPrimary || ctx.state.intro || ctx.devOpen) return;
-      if (e.button === 1) {
+      if ((!e.isPrimary && e.pointerType !== 'touch') || ctx.state.intro || ctx.devOpen || ctx.overlayOpen) return;
+      if (e.button === 1 || (e.button === 2 && ctx.cam.firstPerson) || (e.pointerType === 'touch' && ctx.cam.firstPerson)) {
         e.preventDefault(); held = false; pan = [e.clientX, e.clientY]; ctx.cam.panning = true;
         ctx.canvas.setPointerCapture(e.pointerId); return;
       }
@@ -52,6 +61,11 @@ export default {
     });
     ctx.canvas.addEventListener('pointermove', e => {
       if (pan) {
+        if(ctx.cam.firstPerson&&!ctx.cam.free) {
+          const dx=e.clientX-pan[0],dy=e.clientY-pan[1];
+          if(exploring(ctx.state))ctx.cam.yaw-=dx*.004;else ctx.cam.yawOffset-=dx*.004;
+          ctx.cam.pitch=Math.max(-1,Math.min(.7,ctx.cam.pitch-dy*.004));pan=[e.clientX,e.clientY];if(e.pointerType!=='touch')send();return;
+        }
         const r = ctx.canvas.getBoundingClientRect();
         const span = (ctx.camera.top - ctx.camera.bottom) / ctx.camera.zoom;
         ctx.cam.pan.x -= (e.clientX - pan[0]) * span / r.height;

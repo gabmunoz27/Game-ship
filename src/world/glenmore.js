@@ -28,8 +28,7 @@ export default {
     const map = mapOf(ctx.state), port = map.portOf('glenmore'), { shorePoint, height } = map;
     people = []; this.light = null;
     if (!port) return;
-    const o = shorePoint(port.a, 0), far = shorePoint(port.a, 10);
-    const n = [(far[0] - o[0]) / 10, (far[1] - o[1]) / 10], t = [-n[1], n[0]];
+    const o = port.shore, n = port.n, t = port.t;
     // Coordenadas del pueblo: u corre a lo largo de la orilla, v tierra adentro (negativo = sobre el muelle).
     P = (u, v) => { const x = o[0] + t[0] * u + n[0] * v, z = o[1] + t[1] * u + n[1] * v; return [x, Math.max(height(x, z), v < 2.6 ? .73 : -9), z]; };
     // El muelle cae en una ensenada, así que el pueblo se asienta 7 unidades más allá, donde hay tierra firme.

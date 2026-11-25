@@ -1,3 +1,7 @@
+import touchControls from './ui/touchControls.js';
+import regions from './world/regions.js';
+import { enterArchipelago } from './sim/worldStart.js';
+import worldHud from './ui/worldHud.js';
 import explorer from './world/explorer.js';
 import explorationUI from './ui/exploration.js';
 import { stepExplorer, leaveBoat } from './sim/exploration.js';
@@ -55,13 +59,14 @@ import moduleStatus from './ui/moduleStatus.js';
 const navigation = { id: 'navigation', label: 'Navegación', update: (ctx, dt) => step(ctx.state, dt) };
 const actsSys = { id: 'acts', label: 'Actos y salida del mapa', update: ctx => acts.update(ctx.state) };
 
-[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, { id: 'walking', label: 'Exploración', update: (ctx, dt) => stepExplorer(ctx.state, dt) }, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, landmarks, water, boat, explorer, vesselDamage, introScene, courseMarker, input,
-  uiRoot, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, explorationUI, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
+[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, { id: 'walking', label: 'Exploración', update: (ctx, dt) => stepExplorer(ctx.state, dt) }, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, glenmore, achnacarn, strathlinn, regions, landmarks, water, boat, explorer, vesselDamage, introScene, courseMarker, input,
+  uiRoot, worldHud, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, pickups, villageLabel, notices, dockPanel, explorationUI, touchControls, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
 
 const params = new URLSearchParams(location.search);
 const test = ['intro','dev','villa','mapa','debug','franja','clima','aPie'].some(k => params.has(k));
 const saved = !test && load();
 const state = saved || createState();
+if (saved) enterArchipelago(state);
 if (saved) {
   state.introSeen ??= true; // Partidas anteriores al prólogo.
   state.nearPort = state.nearVillage = null;
@@ -82,7 +87,7 @@ const ctx = { state, canvas: document.getElementById('c'), time: 0 };
 // ?debug deja el juego a mano en la consola del navegador (window.game) para probar cosas.
 if (params.has('debug')) window.game = { ctx, emit };
 if (!saved && (!test || params.has('intro'))) {
-  state.map = 'lochMorag'; state.slot = 0; state.weather = 'despejado';
+  state.map = 'archipelago'; state.slot = 0; state.weather = 'despejado';
   intro.begin(state);
 }
 initAll(ctx);
@@ -111,4 +116,4 @@ function frame(now) {
   if (ctx.renderer) scene.render(ctx);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+frame(performance.now()); // Dibuja también el primer cuadro antes de que el navegador programe la animación.

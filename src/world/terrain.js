@@ -6,8 +6,8 @@ import { noise, hash } from '../maps/shared.js';
 export default {
   id: 'terrain', label: 'Terreno',
   build(ctx) {
-    const { SIZE, height, shoreDist } = mapOf(ctx.state);
-    const cell = 2.5, nx = SIZE.w / cell, nz = SIZE.d / cell;
+    const map = mapOf(ctx.state), { SIZE, height, shoreDist } = map;
+    const cell = ctx.mobile ? 5 : 2.5, nx = SIZE.w / cell, nz = SIZE.d / cell;
     const pt = (i, j) => {
       const edge = i === 0 || j === 0 || i === nx || j === nz;
       const x = -SIZE.w / 2 + i * cell + (edge ? 0 : (hash(i, j) - .5) * 1.5);
@@ -28,6 +28,11 @@ export default {
       C.lerp(slate, smooth(slope, .55, 1.3) * smooth(y, 1, 3));
       const coast = (1 - smooth(shoreDist(x, z), 5, 13)) * (1 - smooth(y, .6, 2));
       C.lerp(sand, coast);
+      if (y > 1 && map.regionAt) {
+        const biome = map.regionAt(x,z).biome;
+        const tint = { snow:'#dbe3e3',ice:'#99c5ce',crystal:'#a293b6',autumn:'#b69a4c',red:'#9c7556',lavender:'#9990b3',desert:'#d7b77c',ruins:'#aea28a' }[biome];
+        if(tint) C.lerp(new THREE.Color(tint), .72);
+      }
       if (y < 0) C.lerp(deep, smooth(-y, 0, 5));
       pos.push(x, y, z); col.push(C.r, C.g, C.b);
     }

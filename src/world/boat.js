@@ -11,7 +11,7 @@ const mat = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, flatSha
 const WOOD = '#8a5230', DARK = '#5b3520', DECK = '#cfa066', TEAL = '#2f7f86', RED = '#b5452c', CREAM = '#efe3c4', GOLD = '#e7b84a';
 const LAMP_DAY = new THREE.Color('#f3d9a0'), LAMP_NIGHT = new THREE.Color('#ffd27a');
 
-let skipperModel = null, boat, body, band, sailPivot, sail, pennant, tail, lanternPivot, lampCore, lampLight, skipper, head, crates = [];
+let skipperModel = null, boat, body, band, sailPivot, sail, mast, pennant, tail, lanternPivot, lampCore, lampLight, skipper, head, crates = [];
 // Muelle amortiguado: persigue un objetivo con un poco de rebote.
 const spring = (k, c) => ({ x: 0, v: 0, step(target, dt) { this.v += ((target - this.x) * k - this.v * c) * dt; this.x += this.v * dt; return this.x; } });
 const roll = spring(42, 6.5), pitch = spring(38, 7), sailYaw = spring(16, 4.2), lampA = spring(22, 2.2), lampB = spring(22, 2.2), squash = spring(130, 11), nod = spring(60, 7);
@@ -59,7 +59,7 @@ function build() {
   const post = new THREE.Mesh(new THREE.BoxGeometry(.3, 1.1, .3), mat(WOOD)); post.position.set(-2.5, .75, 0); body.add(post);
 
   // Palo, verga y vela (la vela gira sobre el palo).
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, 5, 6), mat(DARK)); mast.position.set(.2, 3.3, 0); body.add(mast);
+  mast = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, 5, 6), mat(DARK)); mast.position.set(.2, 3.3, 0); body.add(mast);
   sailPivot = new THREE.Group(); sailPivot.position.set(.2, 0, 0); body.add(sailPivot);
   const yard = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 3.9, 5).rotateX(Math.PI / 2), mat(DARK)); yard.position.set(.06, 5.15, 0);
   const sg = new THREE.PlaneGeometry(3.6, 3.5, 8, 5), p = sg.attributes.position;
@@ -110,7 +110,9 @@ export default {
     if (dt > 0) accel += ((b.speed - prevSpeed) / dt - accel) * Math.min(1, dt * 6);
     prevSpeed = b.speed; hopCool -= dt;
     const intro = ctx.state.intro;
-    skipper.visible = !ctx.state.explorer?.active && (!intro || intro.stage === 'return');
+    sail.visible = !ctx.cam.firstPerson || ctx.cam.free || !!intro || !!ctx.state.explorer?.active;
+    mast.visible = sail.visible;
+    skipper.visible = (!ctx.cam.firstPerson || ctx.cam.free || !!intro) && !ctx.state.explorer?.active && (!intro || intro.stage === 'return');
     band.visible = b.upgrades.includes('reinforced_hull');
     const fill = Math.ceil(Math.min(1, used(ctx.state) / ctx.state.hold.capacity) * crates.length);
     crates.forEach((c, i) => { c.visible = i < fill; });

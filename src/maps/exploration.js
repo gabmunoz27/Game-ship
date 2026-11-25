@@ -48,6 +48,7 @@ export function pedestrianObstacles(map) {
 }
 const obstacleGrids=new WeakMap();
 export function obstructed(map, obstacles, x,z, feet) {
+  if(map.accessible && !map.accessible(x,z))return true;
   if(Math.abs(x)>map.SIZE.w/2-2 || Math.abs(z)>map.SIZE.d/2-2) return true;
   if(!obstacleGrids.has(obstacles)) {
     const grid=new Map();

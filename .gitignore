@@ -9,3 +9,6 @@ tools/sfx/raw/
 __pycache__/
 tools/voices/models/
 tools/voices/.uvenv/
+
+/mobile-site/
+/exports/

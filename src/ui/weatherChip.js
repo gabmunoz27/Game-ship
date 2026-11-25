@@ -10,7 +10,7 @@ export default {
   id: 'weatherChip', label: 'Día, franja y clima',
   init(ctx) {
     el = document.createElement('div'); el.className = 'weather-chip'; el.setAttribute('aria-live', 'polite');
-    ctx.ui.top.append(el);
+    ctx.ui.clock.append(el);
     const coins = ctx.ui.top.querySelector('.coins'); if (coins) ctx.ui.top.insertBefore(el, coins);
     on('weather:changed', ({ to }) => {
       const s = ctx.state, delicate = Object.keys(s.hold.items).some(g => GOODS[g].delicate);
@@ -23,7 +23,7 @@ export default {
   update(ctx) {
     const s = ctx.state, key = `${s.day}|${s.slot}|${s.weather}`; if (key === last) return; last = key;
     const sky = s.slot === 2 && s.weather === 'despejado' ? 'luna' : s.weather;
-    el.innerHTML = `${icon(sky)}<span><b>${SLOTS[s.slot]} · ${WEATHER[s.weather].name}</b><small>Día ${s.day}</small></span>`;
+    el.innerHTML = `${icon(sky)}<span><b>${['08:00','16:00','22:00'][s.slot]} <i>·</i> Día ${s.day}</b><small>${SLOTS[s.slot]} · ${WEATHER[s.weather].name}</small></span>`;
     el.classList.toggle('bad', !!WEATHER[s.weather].bad);
   }
 };

@@ -7,7 +7,7 @@ export default {
   init({ state, ui }) {
     const panel = document.createElement('section');
     panel.className = 'quest-tracker';
-    panel.innerHTML = '<button aria-controls="active-quests">Encargos</button><ul id="active-quests"></ul>';
+    panel.innerHTML = '<button aria-controls="active-quests">Misiones</button><ul id="active-quests"></ul>';
     ui.root.append(panel);
     const button = panel.querySelector('button'), list = panel.querySelector('ul');
     const key = 'loch-morag-encargos-plegados';

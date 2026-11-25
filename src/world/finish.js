@@ -6,12 +6,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // Acabado del mundo: contacto a media resolución y salida de color una sola vez.
 // Sin desenfoque de cámara: los muelles y obstáculos deben seguir siendo legibles.
-export function createFinish(renderer, scene, camera) {
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+export function createFinish(renderer, scene, camera, mobile = false) {
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: mobile ? 0 : 4 });
   const composer = new EffectComposer(renderer, target);
   const beauty = new RenderPass(scene, camera), ao = new SSAOPass(scene, camera, 1, 1, 16);
   ao.kernelRadius = 1.8;
   const output = new OutputPass();
+  ao.enabled = !mobile;
   composer.addPass(beauty); composer.addPass(ao); composer.addPass(output);
   // Agua, lluvia y estelas no son superficies opacas en el pase de contacto.
   const override = ao.overrideVisibility.bind(ao);

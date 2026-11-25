@@ -7,13 +7,13 @@ export function introState(stage = 'waiting', line = 0) {
   return { stage, line, elapsed: 0, revealed: false, voiceDuration: 0, voiceTime: 0, voiceEnded: false, loading: false };
 }
 
-export function createState() {
-  const start = getMap(FIRST_MAP).spawns.inicio;
+export function createState(mapId = FIRST_MAP) {
+  const start = getMap(mapId).spawns.inicio;
   const villages = {};
   for (const [id, v] of Object.entries(VILLAGES)) villages[id] = { trust: v.initialTrust, status: 'abastecida' };
   return {
     version: 2,
-    map: FIRST_MAP, act: 1,
+    map: mapId, act: 1,
     day: 1, slot: 0, season: 'primavera', weather: 'despejado',
     coins: 60,
     boat: { x: start.x, z: start.z, heading: start.heading, speed: 0, turn: 0, course: null, approach: null, helm: null, hull: 100, upgrades: [] },

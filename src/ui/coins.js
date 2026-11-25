@@ -6,7 +6,7 @@ export default {
   init(ctx) {
     el = document.createElement('div'); el.className = 'coins';
     el.innerHTML = `<img src="${coinUrl}" alt="Monedas" width="46" height="48"><span></span>`;
-    num = el.querySelector('span'); ctx.ui.top.append(el);
+    num = el.querySelector('span'); ctx.ui.inventory.querySelector('.inventory-wallet').append(el);
   },
   update(ctx) {
     const c = ctx.state.coins; if (c === last) return;

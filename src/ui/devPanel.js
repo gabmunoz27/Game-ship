@@ -123,7 +123,7 @@ export default {
     ctxRef = ctx;
     el = document.createElement('aside'); el.className = 'dev-panel'; el.hidden = true;
     el.innerHTML = `<header><b>Vista de desarrollador</b><button data-close aria-label="Cerrar">×</button></header>
-      <p class="dv-hint">F2 (o º) abre y cierra · en el celular, toca las monedas</p><div class="dv-body"></div>`;
+      <p class="dv-hint">F2 (o º) abre y cierra · vista de desarrollo</p><div class="dv-body"></div>`;
     document.getElementById('app').append(el);
     el.addEventListener('input', e => {
       if (e.target.dataset.volume) dev.setAudioVolume(e.target.dataset.volume, Number(e.target.value)/100);
@@ -131,7 +131,7 @@ export default {
     el.addEventListener('change', e => { if (e.target.matches('[data-sample]')) selectedSound = e.target.value; });
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-close')) return toggle(false); if (b.dataset.act) act(b.dataset.act, b.dataset); });
-    addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
+    addEventListener('keydown', e => { if (ctx.overlayOpen || e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
       if (['f2', 'º', '`'].includes(e.key.toLowerCase())) toggle(); if (e.key === 'Escape' && open) toggle(false); });
     // Tocar (o hacer clic en) el contador de monedas abre y cierra el panel. Mantener apretado no sirve en iOS: sale la lupa.
     const coins = ctx.ui.top.querySelector('.coins');
