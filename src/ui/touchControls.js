@@ -25,7 +25,7 @@ export default {
     root.hidden=!!ctx.state.intro||ctx.overlayOpen||ctx.devOpen||!!ctx.state.docked;
     const walking=exploring(ctx.state);action.textContent=walking?'Correr':'Acelerar';root.querySelector('.touch-jump').hidden=!walking;
     if(!engaged||root.hidden)return;
-    if(walking){const y=ctx.cam.yaw||0,first=ctx.cam.firstPerson;setWalking(ctx.state,first?-Math.cos(y)*x-Math.sin(y)*z:x,first?Math.sin(y)*x-Math.cos(y)*z:z,boost);}
+    if(walking){const y=ctx.cam.yaw||0,first=ctx.cam.thirdPerson;setWalking(ctx.state,first?-Math.cos(y)*x-Math.sin(y)*z:x,first?Math.sin(y)*x-Math.cos(y)*z:z,boost);}
     else setHelm(ctx.state,-z,x,boost);
   }
 };

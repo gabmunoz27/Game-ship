@@ -129,5 +129,5 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 
 - Atlas y acceso: `src/data/atlas.js`, `src/maps/archipelago.js`, `src/world/regions.js`; bloqueo en mapas/simulación, nunca solo en la interfaz.
 - HUD e inventario: `src/ui/worldHud.js`; controles táctiles: `src/ui/touchControls.js`.
-- Cámara de primera persona y exterior: `src/world/scene.js`, tecla V.
+- Cámara de tercera persona y panorámica: `src/world/scene.js`, tecla V.
 - `mobile-site/` es una copia de publicación independiente; `exports/` contiene copias locales. No versionar sus compilados en este repositorio.

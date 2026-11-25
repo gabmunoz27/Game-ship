@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { followPose } from '../src/world/followCamera.js';
 import input from '../src/world/input.js';
 import { createState } from '../src/core/state.js';
 import { clear, emit } from '../src/core/events.js';
@@ -23,8 +24,16 @@ function fixture(test) {
   finally{clear();if(oldAdd===undefined)delete globalThis.addEventListener;else globalThis.addEventListener=oldAdd;if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;}
 }
 export const inputChecks=[
- ['caminar en primera persona sigue la dirección de la mirada',()=>fixture((ctx,w)=>{
-   w('keydown',{code:'KeyE'});ctx.cam.firstPerson=true;ctx.cam.yaw=-Math.PI/2;
+ ['tercera persona encuadra el barco y baja al nivel del personaje',()=>{
+   const cam={boatDistance:18,walkDistance:3.6,pitch:0}, actor={x:10,y:0,z:20};
+   const boat=followPose(actor,false,cam,0,1.6),foot=followPose(actor,true,cam,0,1.6);
+   assert(boat.position[1]>7);assert(boat.position[2]<5);
+   assert(foot.position[1]>1.3&&foot.position[1]<1.6);assert(foot.position[2]>16);
+   const portrait=followPose(actor,false,cam,0,.5);assert(portrait.position[2]<boat.position[2]);
+   const swim=followPose({...actor,swimming:true},true,cam,0,1);assert(swim.position[1]>.7&&swim.position[1]<1);
+ }],
+ ['caminar en tercera persona sigue la dirección de la mirada',()=>fixture((ctx,w)=>{
+   w('keydown',{code:'KeyE'});ctx.cam.thirdPerson=true;ctx.cam.yaw=-Math.PI/2;
    w('keydown',{code:'KeyW'});assert(ctx.state.explorer.input.x<-.99);assert(Math.abs(ctx.state.explorer.input.z)<.001);
    ctx.overlayOpen=true;w('blur');w('keydown',{code:'KeyW'});assert.equal(ctx.state.explorer.input.x,0);
  })],

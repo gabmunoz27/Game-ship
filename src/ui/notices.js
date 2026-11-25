@@ -4,7 +4,7 @@ export default {
   id: 'notices', label: 'Avisos',
   init(ctx) {
     const tip = document.createElement('div'); tip.className = 'tip scroll';
-    tip.innerHTML = 'WASD / flechas: timón y avance · Espacio: acelerar.<small>Clic: rumbo · Arrastra con botón derecho o central: mirar · V: vista exterior · I: inventario · F2: desarrollador</small>';
+    tip.innerHTML = 'WASD / flechas: timón y avance · Espacio: acelerar.<small>Clic: rumbo · Arrastra con botón derecho o central: mirar · V: vista panorámica · I: inventario · F2: desarrollador</small>';
     const note = document.createElement('div'); note.className = 'notice';
     ctx.ui.mid.append(note); ctx.ui.bottom.prepend(tip);
     let timer = 0;

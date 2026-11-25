@@ -218,3 +218,7 @@ Los reflejos restauran el viewport del render target activo, sin sustituirlo por
 - Verificación: suites de atlas, bloqueo, migración y controles; verify y build. Safari permitió comprobar primer cuadro 3D, inventario y estados del atlas; su animación en segundo plano limita la prueba continua. Falta prueba en un teléfono físico.
 
 Publicación privada completada el 25/11/2026: https://loch-morag-mareas.aithana.chatgpt.site. La copia local incluye Abrir-online.html con el enlace y Abrir-juego.command para servir sus archivos.
+
+## Cámara de tercera persona (25/11/2026)
+
+La vista principal sigue al barco desde atrás a 18 unidades y con elevación para mostrar casco, mástil y vela completos. En formato vertical aumenta la distancia para mantener el encuadre. Al desembarcar sigue a Ewan desde 3,6 unidades, con altura cercana a sus ojos; nadando baja con él. Rueda ajusta distancia, arrastre orbita y V alterna con la panorámica. Se restauran personaje, timonel y vela visibles. Este cambio sustituye la primera persona anterior.

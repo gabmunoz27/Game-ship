@@ -23,7 +23,7 @@ export default {
     const A = KEYS[from], B = KEYS[to], { sun, hemi } = ctx.lights;
     sun.color.copy(ca.set(A.sun)).lerp(cb.set(B.sun), t); sun.intensity = mix(A.sunI, B.sunI, t);
     hemi.color.copy(ca.set(A.sky)).lerp(cb.set(B.sky), t); hemi.groundColor.copy(ca.set(A.ground)).lerp(cb.set(B.ground), t); hemi.intensity = mix(A.hemiI, B.hemiI, t);
-    ctx.scene.background.copy(ca.set(ctx.cam.firstPerson ? A.sky : A.bg)).lerp(cb.set(ctx.cam.firstPerson ? B.sky : B.bg), t);
+    ctx.scene.background.copy(ca.set(ctx.cam.thirdPerson ? A.sky : A.bg)).lerp(cb.set(ctx.cam.thirdPerson ? B.sky : B.bg), t);
     ctx.sunDir.copy(va.set(...A.dir).normalize()).lerp(vb.set(...B.dir).normalize(), t).normalize();
     ctx.night = mix(A.night, B.night, t);
   }

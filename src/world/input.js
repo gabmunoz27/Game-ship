@@ -27,12 +27,12 @@ export default {
       const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
       const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
       if(exploring(ctx.state)) {
-        const yaw=ctx.cam.yaw||0,first=ctx.cam.firstPerson&&!ctx.cam.free;
+        const yaw=ctx.cam.yaw||0,first=ctx.cam.thirdPerson&&!ctx.cam.free;
         setWalking(ctx.state,first?-Math.cos(yaw)*x-Math.sin(yaw)*z:x,first?Math.sin(yaw)*x-Math.cos(yaw)*z:z,keys.has('ShiftLeft')||keys.has('ShiftRight'));return;
       }
       setHelm(ctx.state,-z,x,keys.has('Space'));
     };
-    addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!blocked(e)){e.preventDefault();ctx.cam.firstPerson=!ctx.cam.firstPerson;}});
+    addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!blocked(e)){e.preventDefault();ctx.cam.thirdPerson=!ctx.cam.thirdPerson;send();}});
     const reset = () => { keys.clear(); setHelm(ctx.state); setWalking(ctx.state); held = false; pan = null; ctx.cam.panning = false; };
     addEventListener('keydown', e => {
       if (!controls.has(e.code) || blocked(e)) return;
@@ -51,7 +51,7 @@ export default {
     ctx.canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
     ctx.canvas.addEventListener('pointerdown', e => {
       if ((!e.isPrimary && e.pointerType !== 'touch') || ctx.state.intro || ctx.devOpen || ctx.overlayOpen) return;
-      if (e.button === 1 || (e.button === 2 && ctx.cam.firstPerson) || (e.pointerType === 'touch' && ctx.cam.firstPerson)) {
+      if (e.button === 1 || (e.button === 2 && ctx.cam.thirdPerson) || (e.pointerType === 'touch' && ctx.cam.thirdPerson)) {
         e.preventDefault(); held = false; pan = [e.clientX, e.clientY]; ctx.cam.panning = true;
         ctx.canvas.setPointerCapture(e.pointerId); return;
       }
@@ -61,10 +61,10 @@ export default {
     });
     ctx.canvas.addEventListener('pointermove', e => {
       if (pan) {
-        if(ctx.cam.firstPerson&&!ctx.cam.free) {
+        if(ctx.cam.thirdPerson&&!ctx.cam.free) {
           const dx=e.clientX-pan[0],dy=e.clientY-pan[1];
           if(exploring(ctx.state))ctx.cam.yaw-=dx*.004;else ctx.cam.yawOffset-=dx*.004;
-          ctx.cam.pitch=Math.max(-1,Math.min(.7,ctx.cam.pitch-dy*.004));pan=[e.clientX,e.clientY];if(e.pointerType!=='touch')send();return;
+          ctx.cam.pitch=Math.max(-.04,Math.min(.65,ctx.cam.pitch+dy*.004));pan=[e.clientX,e.clientY];if(e.pointerType!=='touch')send();return;
         }
         const r = ctx.canvas.getBoundingClientRect();
         const span = (ctx.camera.top - ctx.camera.bottom) / ctx.camera.zoom;

@@ -110,9 +110,9 @@ export default {
     if (dt > 0) accel += ((b.speed - prevSpeed) / dt - accel) * Math.min(1, dt * 6);
     prevSpeed = b.speed; hopCool -= dt;
     const intro = ctx.state.intro;
-    sail.visible = !ctx.cam.firstPerson || ctx.cam.free || !!intro || !!ctx.state.explorer?.active;
+    sail.visible = true;
     mast.visible = sail.visible;
-    skipper.visible = (!ctx.cam.firstPerson || ctx.cam.free || !!intro) && !ctx.state.explorer?.active && (!intro || intro.stage === 'return');
+    skipper.visible = !ctx.state.explorer?.active && (!intro || intro.stage === 'return');
     band.visible = b.upgrades.includes('reinforced_hull');
     const fill = Math.ceil(Math.min(1, used(ctx.state) / ctx.state.hold.capacity) * crates.length);
     crates.forEach((c, i) => { c.visible = i < fill; });

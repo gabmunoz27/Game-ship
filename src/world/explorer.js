@@ -15,7 +15,7 @@ export default {
     ripple.rotation.x=-Math.PI/2;ctx.world.add(ripple);
   },
   update(ctx,dt) {
-    const p=ctx.state.explorer;root.visible=!!p?.active&&!ctx.state.intro&&(!ctx.cam.firstPerson||ctx.cam.free);ripple.visible=root.visible&&p.swimming;
+    const p=ctx.state.explorer;root.visible=!!p?.active&&!ctx.state.intro;ripple.visible=root.visible&&p.swimming;
     if(!root.visible)return;
     root.position.set(p.x,p.y,p.z);root.rotation.set(p.swimming?-.85:0,p.heading,0,'YXZ');
     model?.update(dt,p.grounded?p.speed:0,{scratch:!p.swimming, swimming:p.swimming});
