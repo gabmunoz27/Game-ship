@@ -93,7 +93,7 @@ export function createCharacter(gltf) {
   };
   const clips = !ok ? null : {
     saltoSube:pose('saltoSube',()=>{legs(.8,.12);aim(B.LeftArm,B.LeftForeArm,V(.5,.3,.5));aim(B.RightArm,B.RightForeArm,V(-.5,.3,.5));}),
-    saltoBaja:pose('saltoBaja',()=>{legs(.25,.12);aim(B.LeftArm,B.LeftForeArm,V(.9,-.3,.2));aim(B.RightArm,B.RightForeArm,V(-.9,-.3,.2));}),
+    saltoBaja:pose('saltoBaja',()=>{legs(.25,.12);aim(B.LeftArm,B.LeftForeArm,V(.4,-1,.25));aim(B.RightArm,B.RightForeArm,V(-.4,-1,.25));}),
     guardia:pose('guardia',guard),
     puno:pose('puno',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.1,.05,1));aim(B.RightForeArm,B.RightHand,V(0,.02,1));}),
     espadaA:pose('espadaA',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.4,.8,.2));aim(B.RightForeArm,B.RightHand,V(.2,.8,-.2));}),

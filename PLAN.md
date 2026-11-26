@@ -248,3 +248,7 @@ Entrada independiente room.html, accesible desde el inventario, sin leer ni escr
 La espada usa un anclaje compartido con ambas manos mediante IK de dos huesos: guardia, preparación alta, corte diagonal y recuperación. El arma copia ese anclaje y deja de girar independientemente de los brazos. El slide mezcla entrada, postura baja asimétrica y salida, cambia el apoyo lateral según dirección y frena progresivamente durante 0,52 s, conservando solo 0,24 s de protección. Añade trazos breves sobre el suelo. Sigue limitado al combate de la sala, tecla Q.
 
 Pruebas sobre el esqueleto real: ambas manos permanecen a menos de 2,5 cm del anclaje durante las fases; poses finitas, asimetría de piernas y retorno a guardia. Revisión visual de poses estáticas; la pausa de Safari en segundo plano sigue limitando la evaluación continua de la animación.
+
+## Descenso de pendientes (26/11/2026)
+
+Se conserva el contacto con suelo continuo al caminar o correr cuesta abajo, con ajuste limitado por distancia recorrida y altura. Los saltos ascendentes y los bordes altos siguen usando gravedad; bajar una pendiente ya no alterna continuamente entre caminar y caer ni bloquea saltar. La pose de caída real baja los brazos para evitar la silueta en T. Regresión de apoyo y salto a 144/60/30/10 FPS, caída de borde alto y piernas animadas con el esqueleto real.

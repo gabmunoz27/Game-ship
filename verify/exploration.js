@@ -9,7 +9,33 @@ function docked() {
   const s=createState('lochMorag'),p=mapOf(s).portOf('portDun');
   Object.assign(s.boat,{x:p.berth[0],z:p.berth[1],heading:p.berthHeading});s.docked='portDun';leaveBoat(s);return s;
 }
+// Mapa sintético sin obstáculos: aísla contacto con pendientes de decoraciones y puertos.
+function slopeTest(fn, height=x=>4-x*.9) {
+  const id='slopeRegression';
+  MAPS[id]={id,SIZE:{w:100,d:100},ports:[],pedestrianObstacles:[],height,
+    explorationSurface:(x,z)=>({y:height(x,z),swimming:false})};
+  const s=createState('lochMorag');s.map=id;
+  s.explorer={active:true,x:0,z:0,y:height(0,0),vy:0,heading:0,grounded:true,swimming:false,speed:0,input:{x:1,z:0,run:false}};
+  try{fn(s);}finally{delete MAPS[id];}
+}
 export const explorationChecks=[
+ ['bajar pendientes caminando/corriendo conserva apoyo y permite saltar en cualquier cuadro',()=>{
+   for(const dt of [1/144,1/60,1/30,.1])for(const run of [false,true])slopeTest(s=>{
+     s.explorer.input.run=run;
+     for(let i=0;i<20;i++){
+       stepExplorer(s,dt);const p=s.explorer;
+       assert(p.grounded,`sin apoyo dt=${dt} run=${run} cuadro=${i}`);
+       assert(Math.abs(p.y-mapOf(s).height(p.x,p.z))<1e-8);
+       const copy=structuredClone(s);assert(jump(copy));stepExplorer(copy,dt);
+       assert(!copy.explorer.grounded);assert(copy.explorer.vy>0);assert(!jump(copy));
+     }
+   });
+ }],
+ ['un borde alto provoca caída real, sin pegar los pies al piso ni habilitar salto aéreo',()=>{
+   slopeTest(s=>{stepExplorer(s,.2);assert(!s.explorer.grounded);assert(s.explorer.y>0);assert(!jump(s));
+     setWalking(s,0,0);stepExplorer(s,1);assert(s.explorer.grounded);assert.equal(s.explorer.y,0);
+   },x=>x<.3?3:0);
+ }],
  ['los muelles de todos los mapas permiten desembarcar y volver',()=>{
    for(const map of Object.values(MAPS)) for(const port of map.ports) {
      const s=createState('lochMorag');s.map=map.id;s.docked=port.village;

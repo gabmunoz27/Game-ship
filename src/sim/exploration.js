@@ -51,7 +51,7 @@ export function stepExplorer(s,dt) {
   for(let i=0;i<steps;i++) {
     const c=s.combat, input=c?.dodge||p.input||{x:0,z:0};
     const speed=c&&c.hp<=0?0:c?.dodge?slideSpeed(c.dodge.elapsed):(p.swimming?2.5:input.run?6:3)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
-    const oldX=p.x,oldZ=p.z;
+    const oldX=p.x,oldZ=p.z, supported=p.grounded&&!p.swimming&&p.vy<=0;
     for(const axis of ['x','z']) {
       const x=p.x+(axis==='x'?input.x*speed*h:0),z=p.z+(axis==='z'?input.z*speed*h:0),floor=surface(map,x,z);
       const rise=floor.y-surface(map,p.x,p.z).y;
@@ -62,7 +62,13 @@ export function stepExplorer(s,dt) {
     if(c?.attack)p.heading=c.attack.heading;
     else if(!c?.dodge&&(input.x||input.z))p.heading=Math.atan2(input.x,input.z);
     const ground=surface(map,p.x,p.z), level=ground.swimming?-.55:ground.y;
-    p.vy-=16*h;p.y+=p.vy*h;
+    // Sigue el suelo al bajar una pendiente transitable (hasta 1,5 m por metro).
+    // La tolerancia depende del avance, no del tiempo: no pega al suelo un salto
+    // ni absorbe una caída desde un borde, aunque el cuadro dure más de lo normal.
+    const drop=p.y-level, travel=Math.hypot(p.x-oldX,p.z-oldZ);
+    const followGround=supported&&!ground.swimming&&drop>=0&&drop<=Math.min(.3,travel*1.5+.02);
+    if(followGround){p.y=level;p.vy=0;}
+    else {p.vy-=16*h;p.y+=p.vy*h;}
     if(p.y<=level) {p.y=level;p.vy=0;p.grounded=true;} else p.grounded=false;
     p.swimming=ground.swimming && p.y<.1;
   }

@@ -18,6 +18,21 @@ const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset
 const bone=(model,name)=>model.root.getObjectByName('mixamorig:'+name)||model.root.getObjectByName('mixamorig'+name);
 const finite=model=>model.root.traverse(o=>{assert(o.position.toArray().every(Number.isFinite));assert(o.quaternion.toArray().every(Number.isFinite));});
 export const animationChecks=[
+  ['caminata mantiene piernas activas y caída mantiene codos por debajo de hombros',()=>{
+    const m=createCharacter(gltf),poses=[];
+    for(let i=0;i<60;i++){
+      m.update(1/60,3,{airborne:false,scratch:false});
+      if(i===30||i===40)poses.push(bone(m,'LeftUpLeg').quaternion.clone());
+      finite(m);
+    }
+    assert(poses[0].angleTo(poses[1])>.05);
+    m.update(1/60,0,{airborne:true,vy:-4,scratch:false});m.root.updateMatrixWorld(true);
+    for(const side of ['Left','Right']){
+      const shoulder=bone(m,side+'Arm').getWorldPosition(new Vector3());
+      const elbow=bone(m,side+'ForeArm').getWorldPosition(new Vector3());
+      assert(elbow.y<shoulder.y-.1,`codo ${side} demasiado alto`);
+    }
+  }],
   ['las dos manos permanecen en la empuñadura durante guardia, corte y slide',()=>{
     const m=createCharacter(gltf);
     for(const action of [null,'sword','dodge'])for(let i=0;i<=30;i++) {
