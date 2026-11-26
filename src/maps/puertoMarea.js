@@ -1,4 +1,5 @@
 import { fbm, noise, smooth } from './shared.js';
+import { INTERIORS, toModel, toWorld } from './interiors/index.js';
 // Puerto Marea (la villa portDun): terreno y trazado del pueblo en matemática pura.
 // Es la única fuente de verdad: el dibujo (world/puertoMarea.js), las colisiones (maps/exploration.js) y el
 // caminar de Ewan (map.height) leen de aquí. Nada se coloca sin preguntar antes altura y pendiente.
@@ -321,6 +322,23 @@ export function villageLayout(map) {
     for (let i = grass.length - 1; i >= 0; i--) if (Math.hypot(grass[i].x - plaza.x, grass[i].z - plaza.z) < plaza.r + .4) grass.splice(i, 1);
     return { rejects, plaza, paths, pathWidth: PATH_WIDTH, buildings, houses, lamps, trees, rocks, grass, nearestPath };
   });
+}
+
+/**
+ * ¿(x, z) está dentro de un edificio con interior? Devuelve { b, def, lx, lz, zone } (zone = índice del rectángulo
+ * de def.inside: salón, vestíbulo…) o null.
+ */
+export function interiorAt(map, x, z) {
+  const L = villageLayout(map);
+  if (!L) return null;
+  for (const b of L.buildings) {
+    const def = INTERIORS[b.kind];
+    if (!def) continue;
+    const [lx, lz] = toModel(b, x, z);
+    const zone = def.inside.findIndex(r => lx >= r.minX && lx <= r.maxX && lz >= r.minZ && lz <= r.maxZ);
+    if (zone >= 0) return { b, def, lx, lz, zone };
+  }
+  return null;
 }
 
 /** Obstáculos para caminar: cuerpos (y anexos) de las casas, troncos y faroles. Mismo formato que maps/exploration.js. */
