@@ -4,6 +4,8 @@ import { WALK_SPEED, RUN_SPEED } from '../core/movement.js';
 import { followPose } from './followCamera.js';
 import { createFinish } from './finish.js';
 import { on } from '../core/events.js';
+import { interiorAt } from '../maps/puertoMarea.js';
+import { toModel, toWorld } from '../maps/interiors/index.js';
 // Sombras del sol: nítidas cerca de Ewan (cuadro de ±45 m alrededor de la cámara de seguimiento); en la vista
 // panorámica el cuadro se agranda para cubrir lo que se ve.
 const SHADOW_NEAR = 45, SHADOW_MAP = 2048;
@@ -21,6 +23,31 @@ function resize(canvas) {
   Object.assign(camera, { left: -vh * a / 2, right: vh * a / 2, top: vh / 2, bottom: -vh / 2 }); camera.updateProjectionMatrix();
   // si se aleja mucho la cámara, la sombra del sol cubre más terreno
   wideR = Math.max(100, vh * a * .75);
+}
+
+// Cámara dentro de un edificio (Taberna): la caja de su zona (salón, vestíbulo) limita dónde puede ir, así no
+// atraviesa muros ni techo. Al entrar, salir o cambiar de zona se pasa de una a otra suavemente (~0,35 s).
+const room = { blend: 0, b: null, box: null };
+const BOX_KEYS = ['minX', 'maxX', 'minZ', 'maxZ', 'minY', 'maxY'];
+function roomCamera(map, actor, walking, dt) {
+  const inside = walking ? interiorAt(map, actor.x, actor.z) : null;
+  if (inside) {
+    const goal = inside.def.camera[inside.zone] || inside.def.camera[0];
+    if (!room.box || room.b !== inside.b || room.blend < .02) { room.box = { ...goal }; room.b = inside.b; }
+    else for (const k of BOX_KEYS) room.box[k] = THREE.MathUtils.damp(room.box[k], goal[k], 9, dt);
+  }
+  room.blend = THREE.MathUtils.damp(room.blend, inside ? 1 : 0, 9, dt);
+  if (room.blend < .001) { room.blend = 0; room.b = null; }
+  return room.blend;
+}
+/** Lleva la posición de la cámara dentro de la caja de la zona (mezclada según room.blend). */
+function clampToRoom(position) {
+  const { b, box, blend } = room;
+  if (!b || !blend) return;
+  const [lx, lz] = toModel(b, position.x, position.z);
+  const [x, z] = toWorld(b, THREE.MathUtils.clamp(lx, box.minX, box.maxX), THREE.MathUtils.clamp(lz, box.minZ, box.maxZ));
+  const y = THREE.MathUtils.clamp(position.y, b.y + box.minY, b.y + box.maxY);
+  position.set(position.x + (x - position.x) * blend, position.y + (y - position.y) * blend, position.z + (z - position.z) * blend);
 }
 
 export default {
@@ -94,8 +121,11 @@ export default {
         ? THREE.MathUtils.clamp((actor.speed-WALK_SPEED)/(RUN_SPEED-WALK_SPEED),0,1):0;
       const fov=THREE.MathUtils.damp(followCamera.fov,68+4*sprint,8,dt);
       if(Math.abs(fov-followCamera.fov)>.0001){followCamera.fov=fov;followCamera.updateProjectionMatrix();}
-      const pose=followPose(actor,walking,cam,yaw,followCamera.aspect);
+      // Adentro la cámara va un poco más cerca (×0,85), sin tocar la distancia que eligió el jugador con la rueda.
+      const inRoom=roomCamera(mapOf(s),actor,walking,dt);
+      const pose=followPose(actor,walking,inRoom?{...cam,walkDistance:cam.walkDistance*(1-.15*inRoom)}:cam,yaw,followCamera.aspect);
       followCamera.position.set(...pose.position);
+      clampToRoom(followCamera.position);
       if(mapOf(s).indoor) {
         const bounds=mapOf(s).SIZE;
         followCamera.position.x=THREE.MathUtils.clamp(followCamera.position.x,-bounds.w/2+.65,bounds.w/2-.65);
