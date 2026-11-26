@@ -170,7 +170,7 @@ export default {
     on('intro:aboard', () => play('zarpar', .55));
     const events = { 'dock:entered':'atraque', 'dock:left':'zarpar', 'cargo:added':'carga',
       'upgrade:installed':'mejora', 'quest:completed':'encargo',
-      'cargo:soaked':'mojada', 'exit:blocked':'bloqueo', notice:'aviso' };
+      'cargo:soaked':'mojada', 'exit:blocked':'bloqueo', notice:'aviso', 'door:open':'puerta' };
     for (const [event,id] of Object.entries(events)) on(event, () => play(id));
     let lastCourse = -Infinity;
     on('course:set', () => {

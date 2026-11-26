@@ -13,6 +13,7 @@ import { stepTraffic } from './sim/traffic.js';
 import portDun from './world/portDun.js';
 import puertoMarea from './world/puertoMarea.js';
 import lanterns from './world/lanterns.js';
+import doors from './world/doors.js';
 // Punto de entrada. Aquí solo se conectan los módulos: ninguna regla del juego vive en este archivo.
 // Para apagar un módulo mientras se arregla, comenta su línea en la lista.
 import * as intro from './sim/intro.js';
@@ -61,7 +62,7 @@ import moduleStatus from './ui/moduleStatus.js';
 const navigation = { id: 'navigation', label: 'Navegación', update: (ctx, dt) => step(ctx.state, dt) };
 const actsSys = { id: 'acts', label: 'Actos y salida del mapa', update: ctx => acts.update(ctx.state) };
 
-[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, { id: 'walking', label: 'Exploración', update: (ctx, dt) => stepExplorer(ctx.state, dt) }, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, puertoMarea, glenmore, achnacarn, strathlinn, landmarks, lanterns, water, boat, explorer, vesselDamage, introScene, courseMarker, input,
+[{ id: 'intro', label: 'Secuencia inicial', update: (ctx, dt) => intro.tick(ctx.state, dt) }, scene, daylight, weather, { id: 'walking', label: 'Exploración', update: (ctx, dt) => stepExplorer(ctx.state, dt) }, navigation, { id: 'lakeTraffic', label: 'Navegación local', update: (ctx, dt) => stepTraffic(ctx.state, dt) }, traffic, gulls, actsSys, terrain, cliffs, rocks, pines, villages, portDun, puertoMarea, glenmore, achnacarn, strathlinn, landmarks, lanterns, doors, water, boat, explorer, vesselDamage, introScene, courseMarker, input,
   uiRoot, worldHud, questTracker, cargoBar, coins, weatherChip, music, sfx, voices, introText, soundButton, graphicsButton, pickups, villageLabel, notices, dockPanel, explorationUI, touchControls, exitPrompt, actEnd, mapTransition, devPanel, moduleStatus].forEach(register);
 
 const params = new URLSearchParams(location.search);

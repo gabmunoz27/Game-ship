@@ -230,6 +230,7 @@ function buildings(list, world) {
       m.position.set(b.x, b.y, b.z); m.rotation.y = b.yaw;
       g.remove(stand); stand.geometry.dispose(); g.add(m);
       emit('lanterns:refresh');
+      emit('building:loaded', { b, root: m });
     }).catch(err => console.warn(`No se pudo cargar el edificio ${b.kind}; queda la caja.`, err));
   }
   return g;
