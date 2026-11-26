@@ -5,7 +5,7 @@ import { followPose } from './followCamera.js';
 import { createFinish } from './finish.js';
 import { on } from '../core/events.js';
 import { interiorAt } from '../maps/puertoMarea.js';
-import { toModel, toWorld } from '../maps/interiors/index.js';
+import { clampToBox } from '../maps/interiors/index.js';
 // Sombras del sol: nítidas cerca de Ewan (cuadro de ±45 m alrededor de la cámara de seguimiento); en la vista
 // panorámica el cuadro se agranda para cubrir lo que se ve.
 const SHADOW_NEAR = 45, SHADOW_MAP = 2048;
@@ -44,9 +44,7 @@ function roomCamera(map, actor, walking, dt) {
 function clampToRoom(position) {
   const { b, box, blend } = room;
   if (!b || !blend) return;
-  const [lx, lz] = toModel(b, position.x, position.z);
-  const [x, z] = toWorld(b, THREE.MathUtils.clamp(lx, box.minX, box.maxX), THREE.MathUtils.clamp(lz, box.minZ, box.maxZ));
-  const y = THREE.MathUtils.clamp(position.y, b.y + box.minY, b.y + box.maxY);
+  const [x, y, z] = clampToBox(b, box, position.x, position.y, position.z);
   position.set(position.x + (x - position.x) * blend, position.y + (y - position.y) * blend, position.z + (z - position.z) * blend);
 }
 

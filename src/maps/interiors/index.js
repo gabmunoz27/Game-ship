@@ -17,3 +17,10 @@ export function toWorld(b, lx, lz) {
   const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
   return [b.x + c * lx + s * lz, b.z - s * lx + c * lz];
 }
+
+/** Punto (x, y, z) del mundo llevado dentro de una caja de cámara del interior (`box` en coordenadas del modelo). */
+export function clampToBox(b, box, x, y, z) {
+  const [lx, lz] = toModel(b, x, z), cl = (v, a, c) => Math.min(c, Math.max(a, v));
+  const [wx, wz] = toWorld(b, cl(lx, box.minX, box.maxX), cl(lz, box.minZ, box.maxZ));
+  return [wx, cl(y, b.y + box.minY, b.y + box.maxY), wz];
+}

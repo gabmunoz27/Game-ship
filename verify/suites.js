@@ -3,6 +3,7 @@ import { frameChecks } from './frameOrder.js';
 import { animationChecks } from './characterAnimation.js';
 import { combatChecks } from './combat.js';
 import { puertoMareaChecks } from './puertoMarea.js';
+import { interiorChecks } from './interiors.js';
 import { roomChecks } from './testRoom.js';
 import { atlasChecks } from './atlas.js';
 import { explorationChecks } from './exploration.js';
@@ -59,6 +60,7 @@ export const suites = {
   'animaciones del personaje': animationChecks,
   'combate de práctica': combatChecks,
   'Puerto Marea': puertoMareaChecks,
+  'interiores (Taberna)': interiorChecks,
   'cuarto de pruebas': roomChecks,
   'atlas y regiones bloqueadas': atlasChecks,
   'exploración a pie y nadando': explorationChecks,
