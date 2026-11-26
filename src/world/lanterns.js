@@ -39,7 +39,7 @@ export default {
     const group = haloGroup = new THREE.Group(); group.name = 'Halos de faroles';
     for (const b of bulbs) {
       const s = new THREE.Sprite(halo); s.scale.setScalar(1.9); s.renderOrder = 2;
-      b.getWorldPosition(s.position); s.userData.base = s.position.clone(); group.add(s); halos.push(s);
+      b.getWorldPosition(s.position); s.userData.base = s.position.clone(); s.userData.bulb = b.userData; group.add(s); halos.push(s);
     }
     ctx.world.add(group);
   },
@@ -60,8 +60,15 @@ export default {
       recheck = .25;
       const p = ctx.state.explorer?.active ? ctx.state.explorer : ctx.state.boat;
       const near = halos.map(s => ({ s, d: (s.userData.base.x - p.x) ** 2 + (s.userData.base.z - p.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, MAX_LIGHTS);
-      pool.forEach((l, i) => { const n = near[i]; l.visible = !!n; if (n) l.position.copy(n.s.userData.base); });
+      pool.forEach((l, i) => { const n = near[i]; l.visible = !!n; if (n) { l.position.copy(n.s.userData.base); l.userData.src = n.s.userData.bulb; } });
     }
-    for (const l of pool) l.intensity = on ? night * 9 : 0;
+    // Faroles de la calle: solo de noche. Los de adentro (userData.always): siempre, con su color; el hogar parpadea.
+    for (const l of pool) {
+      const src = l.userData.src;
+      if (src?.always) {
+        l.color.set(src.color);
+        l.intensity = 6 * (src.flicker ? .82 + .1 * Math.sin(ctx.time * 11) + .08 * Math.sin(ctx.time * 23.7) : 1);
+      } else { l.color.set('#ffaa44'); l.intensity = on ? night * 9 : 0; }
+    }
   }
 };

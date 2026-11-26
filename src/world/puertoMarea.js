@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mapOf } from '../maps/index.js';
-import { villageLayout, PLAYER_HEIGHT } from '../maps/puertoMarea.js';
+import { villageLayout, interiorAt, PLAYER_HEIGHT } from '../maps/puertoMarea.js';
 import { PIER } from '../maps/shared.js';
 import { noise } from '../maps/shared.js';
 import { makeHouse, prop, matte } from './houseKit.js';
@@ -13,6 +13,7 @@ import { emit } from '../core/events.js';
 // rocas, bosque, faroles y cuerdas de los muelles. Todo se apoya en el mismo terreno que pisa Ewan.
 
 let lights = [], lampHalo = null, foam = null;
+const models = new Map();   // edificio del trazado → su modelo cargado
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), M = new THREE.Matrix4(), E = new THREE.Euler(), C = new THREE.Color();
 
 // Las piezas inmóviles se agrupan por material: pocas llamadas de dibujo aunque haya muchas casas.
@@ -227,7 +228,7 @@ function buildings(list, world) {
     g.add(stand);
     loadBuilding(b.kind).then(m => {
       if (!g.parent || !world.parent) return;                       // el mapa ya se desarmó
-      m.position.set(b.x, b.y, b.z); m.rotation.y = b.yaw;
+      m.position.set(b.x, b.y, b.z); m.rotation.y = b.yaw; m.userData.building = b; models.set(b, m);
       g.remove(stand); stand.geometry.dispose(); g.add(m);
       emit('lanterns:refresh');
       emit('building:loaded', { b, root: m });
@@ -239,7 +240,7 @@ function buildings(list, world) {
 export default {
   id: 'puertoMarea', label: 'Pueblo de Puerto Marea',
   build(ctx) {
-    lights = []; lampHalo = null; foam = null;
+    lights = []; lampHalo = null; foam = null; models.clear();
     const map = mapOf(ctx.state), L = villageLayout(map);
     ctx.houseBounds=[];
     if (!L) return;
@@ -267,7 +268,9 @@ export default {
     // Halos y luces de los faroles: world/lanterns.js (las 4 luces reales siguen a Ewan).
   },
   update(ctx) {
-    updateBuildings(ctx.night || 0, ctx.time || 0);
+    // Si Ewan está dentro de un edificio, sus ventanas y faroles de adentro se ven encendidos.
+    const p = ctx.state.explorer, inside = p?.active ? interiorAt(mapOf(ctx.state), p.x, p.z) : null;
+    updateBuildings(ctx.night || 0, ctx.time || 0, inside ? models.get(inside.b) : null);
     const k = ctx.night || 0; for (const l of lights) l.intensity = k * 11;
     if (foam) { foam.material.opacity = .45 + .2 * Math.sin(ctx.time * 1.6); foam.scale.setScalar(1); }
   }
