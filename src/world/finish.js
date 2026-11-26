@@ -42,6 +42,9 @@ export function createFinish(renderer, scene, camera, mobile = false) {
     render(activeCamera) {
       beauty.camera = ao.camera = activeCamera;
       const p = activeCamera.isPerspectiveCamera ? 1 : 0;
+      // En seguimiento cercano el SSAO reducido crea halos alrededor de las extremidades.
+      // La luz del sol sigue proyectando la sombra real del personaje.
+      ao.enabled = !mobile && !p;
       if (p !== perspective) {
         ao.ssaoMaterial.defines.PERSPECTIVE_CAMERA = p;
         ao.ssaoMaterial.needsUpdate = true; perspective = p;

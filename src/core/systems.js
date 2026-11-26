@@ -27,5 +27,9 @@ export function clearWorld(ctx) {
   textures.forEach(t => t.dispose());
   ctx.world.clear();
 }
-export function updateAll(ctx, dt) { for (const e of systems) guard(e, 'update', () => e.sys.update && e.sys.update(ctx, dt)); }
+export function updateAll(ctx, dt) {
+  for (const e of systems) guard(e, 'update', () => e.sys.update && e.sys.update(ctx, dt));
+  // La cámara usa la posición que ya dibuja el personaje, nunca la del cuadro anterior.
+  for (const e of systems) guard(e, 'lateUpdate', () => e.sys.lateUpdate && e.sys.lateUpdate(ctx, dt));
+}
 export function status() { return systems.map(e => ({ id: e.sys.id, label: e.sys.label, ok: e.ok, error: e.error })); }

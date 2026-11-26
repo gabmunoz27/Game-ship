@@ -47,7 +47,7 @@ export default {
     addEventListener('resize', () => resize(canvas));
     canvas.addEventListener('wheel', e => { e.preventDefault(); if(cam.thirdPerson&&!cam.free){const key=ctx.state.explorer?.active?'walkDistance':'boatDistance';const limits=ctx.state.explorer?.active?[2.5,6]:[15,30];cam[key]=Math.max(limits[0],Math.min(limits[1],cam[key]*(e.deltaY>0?1.08:.93)));return;} cam.h = Math.max(cam.min, Math.min(cam.max, cam.h * (e.deltaY > 0 ? 1.08 : .93))); resize(canvas); }, { passive: false });
   },
-  update(ctx, dt) {
+  lateUpdate(ctx, dt) {
     // Cerca de un muelle la cámara se corre hacia el pueblo para que se vea entero.
     const s = ctx.state, actor = s.explorer?.active ? s.explorer : s.boat, port = !s.explorer?.active && s.nearVillage && mapOf(s).portOf(s.nearVillage);
     if (ctx.snapCamera) { if (s.explorer?.active) { camera.zoom = 2.2; camera.updateProjectionMatrix(); } focus.set(actor.x, actor.y || 0, actor.z); cam.pan.set(0, 0, 0); ctx.snapCamera = false; }

@@ -1,3 +1,4 @@
+import { frameChecks } from './frameOrder.js';
 import { animationChecks } from './characterAnimation.js';
 import { combatChecks } from './combat.js';
 import { roomChecks } from './testRoom.js';
@@ -51,6 +52,7 @@ const arrive = (s, id) => {
 const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
+  'sincronización de cámara': frameChecks,
   'animaciones del personaje': animationChecks,
   'combate de práctica': combatChecks,
   'cuarto de pruebas': roomChecks,

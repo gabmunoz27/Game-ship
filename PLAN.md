@@ -252,3 +252,7 @@ Pruebas sobre el esqueleto real: ambas manos permanecen a menos de 2,5 cm del an
 ## Descenso de pendientes (26/11/2026)
 
 Se conserva el contacto con suelo continuo al caminar o correr cuesta abajo, con ajuste limitado por distancia recorrida y altura. Los saltos ascendentes y los bordes altos siguen usando gravedad; bajar una pendiente ya no alterna continuamente entre caminar y caer ni bloquea saltar. La pose de caída real baja los brazos para evitar la silueta en T. Regresión de apoyo y salto a 144/60/30/10 FPS, caída de borde alto y piernas animadas con el esqueleto real.
+
+## Cámara sincronizada y sombras cercanas (26/11/2026)
+
+La cámara se actualiza en lateUpdate después de simulación y representación, eliminando el retraso de un cuadro frente al personaje. En perspectiva se desactiva el SSAO de resolución reducida para evitar halos; permanece la sombra solar. La panorámica conserva sombras de contacto. Prueba de seguimiento con tiempos de cuadro variables.
