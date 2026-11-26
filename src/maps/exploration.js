@@ -1,7 +1,7 @@
 import { pineLayout, cliffLayout } from './shared.js';
 // Superficies y obstáculos peatonales en matemática pura.
 import { PIER } from './shared.js';
-import { villageObstacles } from './puertoMarea.js';
+import { villageObstacles, interiorAt } from './puertoMarea.js';
 
 export function surface(map, x, z) {
   if(map.explorationSurface)return map.explorationSurface(x,z);
@@ -11,6 +11,18 @@ export function surface(map, x, z) {
     const u=dx*p.t[0]+dz*p.t[1], v=dx*p.n[0]+dz*p.n[1];
     const pieces=[{u:0,v:(PIER.inland-PIER.seaward)/2,width:(p.halfWidth??PIER.halfWidth)*2,depth:PIER.inland+PIER.seaward},...(p.waterfront||[]).filter(q=>q.kind!=='boat')];
     if(pieces.some(q=>Math.abs(u-q.u)<=q.width/2 && Math.abs(v-q.v)<=q.depth/2)) { y=Math.max(y,p.deckHeight??.78); deck=true; }
+  }
+  // Dentro de un edificio: pisos, escalera (rampa) y galería. Vale el más alto que contiene el punto; bajo la
+  // galería y al costado de la escalera hay sólidos, así que no hace falta saber a qué altura va Ewan.
+  const inside = interiorAt(map, x, z);
+  if (inside) {
+    const { b, def, lx, lz } = inside;
+    for (const f of def.floors) {
+      if (Math.abs(lx - f.x) > f.w / 2 || Math.abs(lz - f.z) > f.d / 2) continue;
+      let fy = f.y;
+      if (f.rampa) { const r = f.rampa, along = r.eje === 'x' ? lx : lz, t = Math.min(1, Math.max(0, (along - r.desde) / (r.hasta - r.desde))); fy = r.y0 + t * (r.y1 - r.y0); }
+      if (fy != null) { y = Math.max(y, b.y + fy); deck = true; }
+    }
   }
   return { y, deck, swimming: !deck && y < -.75 };
 }
