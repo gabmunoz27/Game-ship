@@ -1,4 +1,4 @@
-import { COMBAT } from '../data/combat.js';
+import { slideSpeed } from './combat.js';
 import { mapOf } from '../maps/index.js';
 import { surface, pedestrianObstacles, obstructed } from '../maps/exploration.js';
 import { emit } from '../core/events.js';
@@ -50,7 +50,7 @@ export function stepExplorer(s,dt) {
   const p=s.explorer,map=mapOf(s),obs=obstacles(map),steps=Math.max(1,Math.ceil(dt/.025)),h=dt/steps;
   for(let i=0;i<steps;i++) {
     const c=s.combat, input=c?.dodge||p.input||{x:0,z:0};
-    const speed=c&&c.hp<=0?0:c?.dodge?COMBAT.dodgeSpeed:(p.swimming?2.5:input.run?6:3)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
+    const speed=c&&c.hp<=0?0:c?.dodge?slideSpeed(c.dodge.elapsed):(p.swimming?2.5:input.run?6:3)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
     const oldX=p.x,oldZ=p.z;
     for(const axis of ['x','z']) {
       const x=p.x+(axis==='x'?input.x*speed*h:0),z=p.z+(axis==='z'?input.z*speed*h:0),floor=surface(map,x,z);

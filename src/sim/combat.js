@@ -89,3 +89,9 @@ export function stepCombat(s,dt) {
     } else if(t.retaliates&&!t.cooldown&&Math.hypot(t.x-s.explorer.x,t.z-s.explorer.z)<2.5)t.windup=.85;
   }
 }
+
+// Impulso fuerte al iniciar y frenado progresivo, conservando las colisiones del personaje.
+export function slideSpeed(elapsed) {
+  const t=Math.max(0,Math.min(1,elapsed/COMBAT.dodgeDuration));
+  return COMBAT.dodgeSpeed*(.15+.95*Math.pow(1-t,.7));
+}

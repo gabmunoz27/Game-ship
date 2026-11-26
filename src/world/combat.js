@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { on } from '../core/events.js';
-let figures=[],tracers=[];
+let figures=[],tracers=[],dustTime=0;
 export default {
   id:'combatWorld',label:'Muñecos y efectos de combate',
   init(ctx) {
     on('combat:shot',({from,to})=>{
       const geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(from.x,from.y,from.z),new THREE.Vector3(to.x,to.y,to.z)]);
       const line=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:'#ffe498',transparent:true,opacity:1}));
-      ctx.world.add(line);tracers.push({line,life:.12});
+      ctx.world.add(line);tracers.push({line,life:.12,duration:.12});
     });
   },
   build(ctx) {
@@ -33,6 +33,17 @@ export default {
       f.bar.scale.x=Math.max(.001,t.hp/t.maxHp);f.bar.visible=t.hp>0;
       f.bar.quaternion.copy((ctx.viewCamera||ctx.camera).quaternion);f.bar.rotateY(-f.root.rotation.y);
     });
-    tracers=tracers.filter(t=>{t.life-=dt;t.line.material.opacity=Math.max(0,t.life/.12);if(t.life>0)return true;t.line.removeFromParent();t.line.geometry.dispose();t.line.material.dispose();return false;});
+    const slide=ctx.state.combat.dodge,p=ctx.state.explorer;
+    dustTime-=dt;
+    if(slide&&p.speed>.5&&dustTime<=0) {
+      dustTime=.05;
+      for(const side of [-1,1]) {
+        const x=p.x+slide.z*side*.2,z=p.z-slide.x*side*.2;
+        const geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,.035,z),new THREE.Vector3(x-slide.x*.65,.035,z-slide.z*.65)]);
+        const line=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:'#a8dbdc',transparent:true,opacity:.5,depthWrite:false}));
+        ctx.world.add(line);tracers.push({line,life:.2,duration:.4});
+      }
+    }
+    tracers=tracers.filter(t=>{t.life-=dt;t.line.material.opacity=Math.max(0,t.life/t.duration);if(t.life>0)return true;t.line.removeFromParent();t.line.geometry.dispose();t.line.material.dispose();return false;});
   }
 };

@@ -1,3 +1,5 @@
+import { swordFrame, slideBlend } from './combatMotion.js';
+import { solveArm } from './twoBoneIK.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -57,7 +59,7 @@ export function createCharacter(gltf) {
   root.add(body);
   const bone = name => body.getObjectByName('mixamorig' + name) || body.getObjectByName('mixamorig:' + name);
   const B = {};
-  for (const n of ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'HeadTop_End', 'LeftArm', 'LeftForeArm', 'LeftHand',
+  for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'HeadTop_End', 'LeftArm', 'LeftForeArm', 'LeftHand',
     'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg', 'LeftFoot', 'RightFoot']) B[n] = bone(n);
   let skeleton = null;
   body.traverse(o => { if (o.isSkinnedMesh && !skeleton) skeleton = o.skeleton; });
@@ -97,7 +99,23 @@ export function createCharacter(gltf) {
     espadaA:pose('espadaA',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.4,.8,.2));aim(B.RightForeArm,B.RightHand,V(.2,.8,-.2));}),
     espadaB:pose('espadaB',()=>{guard();aim(B.RightArm,B.RightForeArm,V(-.1,-.3,1));aim(B.RightForeArm,B.RightHand,V(.2,-.5,1));}),
     disparo:pose('disparo',()=>{aim(B.RightArm,B.RightForeArm,V(-.2,0,1));aim(B.RightForeArm,B.RightHand,V(.1,0,1));aim(B.LeftArm,B.LeftForeArm,V(.3,-.3,.8));aim(B.LeftForeArm,B.LeftHand,V(-.5,.3,1));}),
-    esquive:pose('esquive',()=>{guard();legs(1,.15);if(B.Spine)B.Spine.rotation.x+=.35;}),
+    slideEntrada:pose('slideEntrada',()=>{guard();legs(.75,.18);if(B.Spine)B.Spine.rotation.x+=.15;}),
+    slideIzq:pose('slideIzq',()=>{
+      guard();
+      if(B.LeftUpLeg&&B.RightUpLeg){
+        aim(B.LeftUpLeg,B.LeftLeg,V(.5,-.4,.85));aim(B.LeftLeg,B.LeftFoot,V(.4,-.3,.95));
+        aim(B.RightUpLeg,B.RightLeg,V(-.3,-.3,-.8));aim(B.RightLeg,B.RightFoot,V(.2,-.5,.9));
+      }
+      if(B.Spine){B.Spine.rotation.x+=.3;B.Spine.rotation.z-=.15;}
+    }),
+    slideDer:pose('slideDer',()=>{
+      guard();
+      if(B.LeftUpLeg&&B.RightUpLeg){
+        aim(B.RightUpLeg,B.RightLeg,V(-.5,-.4,.85));aim(B.RightLeg,B.RightFoot,V(-.4,-.3,.95));
+        aim(B.LeftUpLeg,B.LeftLeg,V(.3,-.3,-.8));aim(B.LeftLeg,B.LeftFoot,V(-.2,-.5,.9));
+      }
+      if(B.Spine){B.Spine.rotation.x+=.3;B.Spine.rotation.z+=.15;}
+    }),
     quieto: pose('quieto'),
     nadarA: pose('nadarA', () => {
       legs(.5,.3);
@@ -161,14 +179,46 @@ export function createCharacter(gltf) {
   let nextScratch = 5 + Math.random() * 5, scratchLeft = 0;
   const approach = (x, target, rate, dt) => x + (target - x) * Math.min(1, dt * rate);
 
+  const weaponGrip=new THREE.Group();root.add(weaponGrip);
+  const ikSaved=new Map();
+  const remember=bone=>{if(bone&&!ikSaved.has(bone))ikSaved.set(bone,bone.quaternion.clone());};
+  function gripSword(opts) {
+    if(!B.Hips||!ok)return;
+    root.updateWorldMatrix(true,true);
+    const hips=root.worldToLocal(B.Hips.getWorldPosition(new THREE.Vector3()));
+    const f=swordFrame(opts.action==='sword'?opts.progress:null,opts.action==='dodge'?slideBlend(opts.slideProgress||0).low:0);
+    const blade=new THREE.Vector3(...f.blade).normalize();
+    weaponGrip.position.set(f.grip[0],hips.y+f.grip[1],f.grip[2]);
+    weaponGrip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),blade);
+    for(const n of ['Spine1','Spine2'])if(B[n]){remember(B[n]);B[n].rotation.y+=f.twist*.5;}
+    root.updateWorldMatrix(true,true);
+    for(const [side,offset,sign] of [['Right',0,-1],['Left',-.18,1]]) {
+      const upper=B[side+'Arm'],lower=B[side+'ForeArm'],hand=B[side+'Hand'];
+      for(const b of [upper,lower,hand])remember(b);
+      const target=weaponGrip.position.clone().addScaledVector(blade,offset);
+      const pole=new THREE.Vector3(sign*.65,hips.y+.1,.05);
+      solveArm(upper,lower,hand,root.localToWorld(target),root.localToWorld(pole));
+      // La palma acompaña el eje de la empuñadura; los dedos cierran el agarre.
+      const middle=bone(side+'HandMiddle1');
+      if(middle){
+        const direction=new THREE.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
+        aim(hand,middle,direction);
+      }
+      for(const finger of ['Index','Middle','Ring','Pinky'])for(let joint=1;joint<=3;joint++) {
+        const b=bone(side+'Hand'+finger+joint);if(b){remember(b);b.rotation.z+=(side==='Right'?1:-1)*(joint===1?.65:1);}
+      }
+    }
+  }
+
   return {
-    root, head: B.Head, rightHand: B.RightHand,
+    root, head: B.Head, rightHand: B.RightHand, leftHand: B.LeftHand, weaponGrip,
     /**
      * speed: metros por segundo (0 = quieto).
      * opts.talking: está hablando (mueve las manos y asiente). opts.scratch: false para que no se rasque la cabeza.
      * opts.look: { x, y } giro extra de la cabeza en radianes (el barco lo usa para asentir y mirar al girar).
      */
     update(dt, speed = 0, opts = {}) {
+      for(const [bone,q] of ikSaved)bone.quaternion.copy(q);ikSaved.clear();
       shift(-1);
       clock += dt;
       moving = approach(moving, speed > .08 ? 1 : 0, 7, dt); if (moving < .002) moving = 0;
@@ -202,12 +252,16 @@ export function createCharacter(gltf) {
         act.nadarA.setEffectiveWeight(swim * stroke); act.nadarB.setEffectiveWeight(swim * (1-stroke));
       }
       if(clips) {
-        for(const key of ['saltoSube','saltoBaja','guardia','puno','espadaA','espadaB','disparo','esquive'])act[key].setEffectiveWeight(0);
+        for(const key of ['saltoSube','saltoBaja','guardia','puno','espadaA','espadaB','disparo','slideEntrada','slideIzq','slideDer'])act[key].setEffectiveWeight(0);
         const special=!opts.swimming&&(opts.airborne||opts.action);
         if(special) {
           for(const key of Object.keys(act))act[key].setEffectiveWeight(0);
           if(opts.airborne){const up=THREE.MathUtils.smoothstep(opts.vy||0,-1,2);act.saltoSube.setEffectiveWeight(up);act.saltoBaja.setEffectiveWeight(1-up);}
-          else if(opts.action==='dodge')act.esquive.setEffectiveWeight(1);
+          else if(opts.action==='dodge') {
+            const blend=slideBlend(opts.slideProgress||0);
+            act.slideEntrada.setEffectiveWeight(blend.enter);act.guardia.setEffectiveWeight(blend.guard);
+            act[opts.slideSide<0?'slideDer':'slideIzq'].setEffectiveWeight(blend.low);
+          }
           else if(opts.action==='pistol'||opts.action==='reload')act.disparo.setEffectiveWeight(1);
           else {
             const strike=Math.sin(Math.min(1,opts.progress||0)*Math.PI);
@@ -225,6 +279,7 @@ export function createCharacter(gltf) {
       added.hy = (opts.look?.y || 0) + Math.sin(talkClock * 2.1) * .06 * talk;
       shift(1);
       if(!opts.airborne&&!opts.swimming)ground();
+      if(opts.weapon==='sword'&&!opts.swimming)gripSword(opts);
     }
   };
 }

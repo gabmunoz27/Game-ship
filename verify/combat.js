@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
 import { createRoomState, resetRoom } from '../src/sim/testRoom.js';
-import { attack, dodge, equip, reload, stepCombat, damagePlayer } from '../src/sim/combat.js';
+import { attack, dodge, equip, reload, stepCombat, damagePlayer, slideSpeed } from '../src/sim/combat.js';
 import { setWalking, stepExplorer, jump } from '../src/sim/exploration.js';
 const setup=()=>{
   const s=createRoomState();s.combat.targets=[{id:'target',x:0,z:4.4,hp:100,maxHp:100,windup:0,cooldown:10,flash:0,retaliates:false}];return s;
 };
 export const combatChecks=[
+  ['slide: impulso inicial y frenado progresivo sin invertir dirección',()=>{
+    const speeds=[0,.1,.2,.3,.4,.52].map(slideSpeed);
+    assert(speeds[0]>12);assert(speeds.at(-1)>0);
+    for(let i=1;i<speeds.length;i++)assert(speeds[i]<speeds[i-1]);
+    const s=setup();setWalking(s,-1,0);assert(dodge(s,0));
+    stepExplorer(s,.05);assert(s.explorer.x<0);assert.equal(s.explorer.z,6);
+  }],
   ['puños: alcance, dirección, impacto único y recuperación',()=>{
     const s=setup();assert(attack(s,Math.PI));assert(!attack(s,Math.PI));stepCombat(s,.2);
     assert.equal(s.combat.targets[0].hp,88);stepCombat(s,.1);assert.equal(s.combat.targets[0].hp,88);

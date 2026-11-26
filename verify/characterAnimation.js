@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createCharacter } from '../src/world/characterModel.js';
+import { Vector3 } from 'three';
+import { slideBlend } from '../src/world/combatMotion.js';
 
 // Usa el esqueleto y las animaciones reales, sin cargar texturas ni necesitar WebGL.
 const original=readFileSync(new URL('../public/models/ewan.glb',import.meta.url));
@@ -16,6 +18,24 @@ const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset
 const bone=(model,name)=>model.root.getObjectByName('mixamorig:'+name)||model.root.getObjectByName('mixamorig'+name);
 const finite=model=>model.root.traverse(o=>{assert(o.position.toArray().every(Number.isFinite));assert(o.quaternion.toArray().every(Number.isFinite));});
 export const animationChecks=[
+  ['las dos manos permanecen en la empuñadura durante guardia, corte y slide',()=>{
+    const m=createCharacter(gltf);
+    for(const action of [null,'sword','dodge'])for(let i=0;i<=30;i++) {
+      m.update(1/60,0,{weapon:'sword',armed:true,action,progress:i/30,slideProgress:i/30,slideSide:1,scratch:false});
+      m.root.updateMatrixWorld(true);
+      const grip=m.weaponGrip.getWorldPosition(new Vector3());
+      const lower=m.weaponGrip.localToWorld(new Vector3(0,-.18,0));
+      assert(m.rightHand.getWorldPosition(new Vector3()).distanceTo(grip)<.025,`mano derecha ${action} ${i}`);
+      assert(m.leftHand.getWorldPosition(new Vector3()).distanceTo(lower)<.025,`mano izquierda ${action} ${i}`);
+      finite(m);
+    }
+  }],
+  ['slide tiene piernas asimétricas y vuelve a la guardia al terminar',()=>{
+    const m=createCharacter(gltf);m.update(.1,0,{action:'dodge',slideProgress:.5,slideSide:1,scratch:false});
+    const left=bone(m,'LeftLeg').getWorldPosition(new Vector3()),right=bone(m,'RightLeg').getWorldPosition(new Vector3());
+    assert(Math.abs(left.z-right.z)>.15);
+    assert.equal(slideBlend(0).guard,1);assert.equal(slideBlend(1).guard,1);assert.equal(slideBlend(.5).low,1);
+  }],
   ['salto tiene flexión distinta al subir y bajar con el esqueleto real',()=>{
     const m=createCharacter(gltf);m.update(.1,0,{airborne:true,vy:5,scratch:false});const up=bone(m,'LeftUpLeg').quaternion.clone();
     m.update(.1,0,{airborne:true,vy:-5,scratch:false});assert(up.angleTo(bone(m,'LeftUpLeg').quaternion)>.1);finite(m);

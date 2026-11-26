@@ -242,3 +242,9 @@ Entrada independiente room.html, accesible desde el inventario, sin leer ni escr
 - Reglas en sim/combat.js, valores en data/combat.js, representación y armas geométricas en world/combat.js y combatKit.js, controles en combatInput.js y ui/combat.js. Sonidos cortos sintetizados en audio/combat.js.
 - Salto: poses de subida/caída, piernas flexionadas, brazos de equilibrio y amortiguación visual al aterrizar. Nado: brazos y piernas alternan, inclinación progresiva según movimiento y flotación suave. Aplicado al personaje del mundo y la sala, usando el esqueleto existente sin nuevos modelos.
 - Pruebas de daño, dirección, alcance, munición, recarga, obstáculos, esquive, contraataque, reinicio y estado JSON. Validación del esqueleto real de Ewan sin texturas: poses finitas de salto/nado/ataques. Safari permite revisar escena e interfaz, pero su pausa en segundo plano limita la revisión continua de animaciones.
+
+## Agarre de espada y slide (25/11/2026)
+
+La espada usa un anclaje compartido con ambas manos mediante IK de dos huesos: guardia, preparación alta, corte diagonal y recuperación. El arma copia ese anclaje y deja de girar independientemente de los brazos. El slide mezcla entrada, postura baja asimétrica y salida, cambia el apoyo lateral según dirección y frena progresivamente durante 0,52 s, conservando solo 0,24 s de protección. Añade trazos breves sobre el suelo. Sigue limitado al combate de la sala, tecla Q.
+
+Pruebas sobre el esqueleto real: ambas manos permanecen a menos de 2,5 cm del anclaje durante las fases; poses finitas, asimetría de piernas y retorno a guardia. Revisión visual de poses estáticas; la pausa de Safari en segundo plano sigue limitando la evaluación continua de la animación.
