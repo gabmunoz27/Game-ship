@@ -73,7 +73,7 @@ export const puertoMareaChecks = [
         return Math.abs(c * dx - s * dz) < b.w / 2 + m && Math.abs(s * dx + c * dz) < b.d / 2 + m; };
       for (const b of L.buildings) {
         assert(Math.abs(map.getTerrainHeight(b.cx, b.cz) - b.y) < .05, `${b.kind}: el suelo bajo el edificio está a nivel`);
-        assert(obstructed(map, obs, b.cx, b.cz, b.y), `${b.kind}: no se atraviesa`);
+        if (b.kind !== 'Taberna') assert(obstructed(map, obs, b.cx, b.cz, b.y), `${b.kind}: no se atraviesa`);   // la Taberna tiene interior
         assert(!L.paths.some(p => p.samples.some(s => inside(b, s.x, s.z, L.pathWidth / 2))), `${b.kind}: tapa un camino`);
         assert(!inside(b, L.plaza.x, L.plaza.z, L.plaza.r), `${b.kind}: sobre la plaza`);
         assert(!inside(b, port.shore[0] + port.n[0] * 3, port.shore[1] + port.n[1] * 3, 1), `${b.kind}: tapa la salida del muelle`);

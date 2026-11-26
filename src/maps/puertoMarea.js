@@ -346,7 +346,12 @@ export function villageObstacles(map) {
   const L = villageLayout(map);
   if (!L) return [];
   const out = [];
-  for (const b of L.buildings) out.push({ x: b.cx, z: b.cz, w: b.w, d: b.d, h: b.h, a: b.yaw });
+  for (const b of L.buildings) {
+    const def = INTERIORS[b.kind];
+    // Con interior: muros, barra, mesas… en vez de un bloque; el hueco de la puerta queda libre.
+    if (def) for (const k of def.solids) { const [x, z] = toWorld(b, k.x, k.z); out.push({ x, z, w: k.w, d: k.d, h: k.h, a: b.yaw + k.a }); }
+    else out.push({ x: b.cx, z: b.cz, w: b.w, d: b.d, h: b.h, a: b.yaw });
+  }
   for (const h of L.houses) {
     out.push({ x: h.cx, z: h.cz, w: h.w, d: h.d, h: 6, a: h.yaw });
     if (h.annexSide) {

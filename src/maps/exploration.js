@@ -23,9 +23,8 @@ export function pedestrianObstacles(map) {
   };
   for(const p of map.ports) {
     if(p.village==='portDun') {
-      // Casas, árboles, faroles y el ancla salen del mismo trazado que se dibuja (maps/puertoMarea.js).
+      // Edificios (y sus interiores), árboles, faroles y el ancla salen del mismo trazado que se dibuja (maps/puertoMarea.js).
       out.push(...villageObstacles(map));
-      add(p,-9,3.2,5.3,3);                                    // almacén de pescado
     }
     const facing=(u,v,tu,tv)=>Math.atan2(p.t[0]*(tu-u)+p.n[0]*(tv-v),p.t[1]*(tu-u)+p.n[1]*(tv-v))+Math.atan2(p.t[1],p.t[0]);
     if(p.village==='achnacarn') {
