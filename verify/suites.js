@@ -1,3 +1,4 @@
+import { movementChecks } from './movementTuning.js';
 import { frameChecks } from './frameOrder.js';
 import { animationChecks } from './characterAnimation.js';
 import { combatChecks } from './combat.js';
@@ -52,6 +53,7 @@ const arrive = (s, id) => {
 const at = (s, id) => { arrive(s, id); s.docked = s.lastPort = id; return s; };
 
 export const suites = {
+  'inercia y colocación de accesorios': movementChecks,
   'sincronización de cámara': frameChecks,
   'animaciones del personaje': animationChecks,
   'combate de práctica': combatChecks,

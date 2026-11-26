@@ -236,7 +236,7 @@ export function createCharacter(gltf) {
       scratch = approach(scratch, scratchLeft > 0 && canScratch ? 1 : 0, 5, dt);
 
       walk.setEffectiveWeight(opts.swimming || opts.airborne || opts.action ? 0 : moving);
-      walk.timeScale = THREE.MathUtils.clamp(speed / WALK_SPEED, .4, 2.2);
+      walk.timeScale = Math.max(0, speed / WALK_SPEED);
       if (clips) {
         const t = talk * (1 - scratch), s = scratch, scrub = .5 + .5 * Math.sin(clock * 15);
         act.gestoA.setEffectiveWeight(still * t * (1 - gB));

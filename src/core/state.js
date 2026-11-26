@@ -21,7 +21,7 @@ export function createState(mapId = FIRST_MAP) {
     keyItems: [],
     shipyard: {}, // materiales ya entregados para cada mejora: { reinforced_hull: { oak_wood: 4 } }
     introSeen: false, intro: null,
-    explorer: { active: false },
+    explorer: { active: false, vx: 0, vz: 0 },
     combat: null, // Activado en el cuarto de pruebas; la campaña conserva su estado independiente.
     quests: {}, traffic: [], vesselDamage: {}, vesselContacts: [], collisionTime: 0,
     villages,
@@ -41,6 +41,7 @@ export function load() {
     if (s.boat.approach || s.boat.helm) Object.assign(s.boat, { speed: 0, turn: 0, course: null });
     s.boat.approach = null; s.boat.helm = null; s.vesselContacts = [];
     s.explorer ??= { active: false };
+    s.explorer.vx = s.explorer.vz = 0;
     s.explorer.input = { x: 0, z: 0, run: false };
     s.vesselDamage ??= {}; s.collisionTime ??= 0;
     return s;

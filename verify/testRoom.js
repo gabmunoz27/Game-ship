@@ -1,3 +1,4 @@
+import { WALK_SPEED, RUN_SPEED } from '../src/core/movement.js';
 import assert from 'node:assert/strict';
 import { createRoomState, resetRoom } from '../src/sim/testRoom.js';
 import { setWalking, stepExplorer, jump, board } from '../src/sim/exploration.js';
@@ -22,7 +23,7 @@ export const roomChecks=[
   }],
   ['correr avanza más que caminar y el salto regresa al suelo',()=>{
     const s=createRoomState();setWalking(s,0,-1);advance(s,.5);const walked=6-s.explorer.z;
-    resetRoom(s);setWalking(s,0,-1,true);advance(s,.5);assert(6-s.explorer.z>walked*1.9);
+    resetRoom(s);setWalking(s,0,-1,true);advance(s,.5);assert(Math.abs((6-s.explorer.z)/walked-RUN_SPEED/WALK_SPEED)<1e-8);
     setWalking(s);assert(jump(s));advance(s,1);assert.equal(s.explorer.y,0);
   }]
 ];

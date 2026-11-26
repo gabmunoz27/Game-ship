@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mapOf } from '../maps/index.js';
+import { WALK_SPEED, RUN_SPEED } from '../core/movement.js';
 import { followPose } from './followCamera.js';
 import { createFinish } from './finish.js';
 // Cámara de seguimiento en tercera persona; la ortográfica queda como vista panorámica.
@@ -74,6 +75,10 @@ export default {
       const walking=!!s.explorer?.active,b=s.boat;
       const yaw=walking?cam.yaw:Math.PI/2-b.heading+cam.yawOffset;
       ctx.viewYaw=yaw;
+      const sprint=walking&&actor.grounded&&!actor.swimming&&actor.input?.run
+        ? THREE.MathUtils.clamp((actor.speed-WALK_SPEED)/(RUN_SPEED-WALK_SPEED),0,1):0;
+      const fov=THREE.MathUtils.damp(followCamera.fov,68+4*sprint,8,dt);
+      if(Math.abs(fov-followCamera.fov)>.0001){followCamera.fov=fov;followCamera.updateProjectionMatrix();}
       const pose=followPose(actor,walking,cam,yaw,followCamera.aspect);
       followCamera.position.set(...pose.position);
       if(mapOf(s).indoor) {

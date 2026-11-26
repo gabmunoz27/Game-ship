@@ -30,7 +30,8 @@ export default {
     wasGrounded=p.grounded;landing=Math.max(0,landing-dt);
     const swimPitch=p.swimming?(p.speed>.1?-1.05:-.25):0;
     root.rotation.x=THREE.MathUtils.damp(root.rotation.x,swimPitch,10,dt);
-    root.rotation.y=p.heading;root.rotation.z=c&&c.hp<=0?1.3:-slideSide*.12*slideLean;
+    const turn=THREE.MathUtils.euclideanModulo(p.heading-root.rotation.y+Math.PI,Math.PI*2)-Math.PI;
+    root.rotation.y+=turn*(1-Math.exp(-10*dt));root.rotation.z=c&&c.hp<=0?1.3:-slideSide*.12*slideLean;
     root.scale.y=1-landing*.5;
     root.position.set(p.x,p.y+(p.swimming?Math.sin(ctx.time*4)*.035:0)-(!model?slideLean*.22:0),p.z);
     model?.update(dt,p.grounded?p.speed:0,{scratch:!p.swimming&&!c,swimming:p.swimming,airborne:!p.grounded&&!p.swimming,vy:p.vy,action,progress:phase,armed:!!c,weapon:c?.weapon,slideProgress,slideSide});

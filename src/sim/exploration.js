@@ -1,3 +1,4 @@
+import { WALK_SPEED, RUN_SPEED, dampMotion } from '../core/movement.js';
 import { slideSpeed } from './combat.js';
 import { mapOf } from '../maps/index.js';
 import { surface, pedestrianObstacles, obstructed } from '../maps/exploration.js';
@@ -34,7 +35,7 @@ export function leaveBoat(s) {
     if(obstructed(map,obstacles(map),x,z,surface(map,x,z).y))return false;
   }
   const ground=surface(map,x,z);
-  s.explorer={active:true,x,z,y:ground.swimming?-.55:ground.y,heading:b.heading,vy:0,grounded:true,swimming:ground.swimming,speed:0,input:{x:0,z:0,run:false}};
+  s.explorer={active:true,x,z,y:ground.swimming?-.55:ground.y,heading:b.heading,vy:0,vx:0,vz:0,grounded:true,swimming:ground.swimming,speed:0,input:{x:0,z:0,run:false}};
   Object.assign(b,{speed:0,turn:0,course:null,approach:null,helm:null});
   const villageId=s.docked;s.docked=null;
   if(villageId)emit('dock:left',{villageId});
@@ -50,13 +51,20 @@ export function stepExplorer(s,dt) {
   const p=s.explorer,map=mapOf(s),obs=obstacles(map),steps=Math.max(1,Math.ceil(dt/.025)),h=dt/steps;
   for(let i=0;i<steps;i++) {
     const c=s.combat, input=c?.dodge||p.input||{x:0,z:0};
-    const speed=c&&c.hp<=0?0:c?.dodge?slideSpeed(c.dodge.elapsed):(p.swimming?2.5:input.run?6:3)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
+    const speed=c&&c.hp<=0?0:c?.dodge?slideSpeed(c.dodge.elapsed):(p.swimming?2.5:input.run?RUN_SPEED:WALK_SPEED)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
+    const stopped=c&&c.hp<=0;
+    const motion={};
+    for(const axis of ['x','z']) {
+      const target=(input[axis]||0)*speed, key='v'+axis;
+      motion[axis]=c?.dodge?{velocity:target,distance:target*h}:stopped?{velocity:0,distance:0}:dampMotion(p[key]||0,target,h);
+      p[key]=motion[axis].velocity;
+    }
     const oldX=p.x,oldZ=p.z, supported=p.grounded&&!p.swimming&&p.vy<=0;
     for(const axis of ['x','z']) {
-      const x=p.x+(axis==='x'?input.x*speed*h:0),z=p.z+(axis==='z'?input.z*speed*h:0),floor=surface(map,x,z);
+      const x=p.x+(axis==='x'?motion.x.distance:0),z=p.z+(axis==='z'?motion.z.distance:0),floor=surface(map,x,z);
       const rise=floor.y-surface(map,p.x,p.z).y;
       const bodyBlocked=s.combat?.targets.some(t=>t.hp>0&&Math.hypot(x-t.x,z-t.z)<.65&&p.y<1.8);
-      if(!bodyBlocked&&!obstructed(map,obs,x,z,p.y) && (floor.y<=p.y+.45 || rise<.18)) {p.x=x;p.z=z;}
+      if(!bodyBlocked&&!obstructed(map,obs,x,z,p.y) && (floor.y<=p.y+.45 || rise<.18)) {p.x=x;p.z=z;} else p['v'+axis]=0;
     }
     p.speed=Math.hypot(p.x-oldX,p.z-oldZ)/h;
     if(c?.attack)p.heading=c.attack.heading;
