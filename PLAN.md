@@ -51,6 +51,8 @@ Estado: ✓ hecho y comprobado · ◐ provisional · ○ pendiente.
 | Piezas de pueblo | `world/townKit.js` | — | ✓ casas, puestos, faroles, vecinos y su animación, compartidos por las villas |
 | Villa Achnacarn | `world/achnacarn.js` | — | ✓ fragua con fuego y humo, mina con vagoneta, herrero, minero |
 | Villa Strathlinn | `world/strathlinn.js` | — | ✓ campos de cebada que se mecen con el viento, ovejas, telar, cordelero |
+| Interiores (Taberna) | `maps/interiors/`, `maps/puertoMarea.js` (`interiorAt`), `maps/exploration.js` (pisos), `world/scene.js` (cámara) | docs/INTERIORES-TABERNA.md | ◐ Fase 1 en código y probada (colisión por muros, puerta libre, escalera y galería, cámara limitada); falta el `Taberna.glb` con interior exportado desde Blender para verla |
+| Puertas | `world/doors.js` | docs/INTERIORES-TABERNA.md | ◐ abre y cierra las hojas `userData.puerta` al acercarse, con sonido; espera el modelo con puertas |
 | Clima | `sim/weather.js`, `world/weather.js`, `ui/weatherChip.js` | GDD 2.D | ✓ cambia cada franja según el mapa; lluvia, niebla, viento; la cebada se moja y vale la mitad |
 | Tiempo | `sim/time.js` | GDD 2.D | ✓ incluye la fase continua que usa la luz |
 | Barra de bodega | `ui/cargoBar.js` | Parche 2.B | ✓ espacios por peso, suministros y carga mojada |

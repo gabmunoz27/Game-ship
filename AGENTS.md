@@ -31,6 +31,7 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 
 | Quiero cambiar… | Archivo |
 |---|---|
+| Interior de un edificio (colisión, pisos, cámara, puerta, luces de adentro) | `src/maps/interiors/` (datos generados desde Blender, no se editan a mano), `interiorAt` en `src/maps/puertoMarea.js`, pisos en `surface()` de `src/maps/exploration.js`, cámara en `src/world/scene.js`, `src/world/doors.js`, `src/world/buildingModels.js`; guía en `docs/INTERIORES-TABERNA.md` |
 | Precio, peso o nombre de un bien | `src/data/goods.js` |
 | Qué produce o necesita una villa, su personaje o su saludo | `src/data/villages.js` |
 | Materiales, costo o Confianza de una mejora | `src/data/upgrades.js` |
@@ -107,7 +108,7 @@ Los módulos no se llaman entre sí. `sim/` cambia la partida y avisa con `emit(
 
 `intro:line` anuncia la línea activa (o el paso a una etapa sin voz), `intro:stop` corta la reproducción al terminar o saltar. `audio:unlock` permite reanudar el contexto desde el gesto inicial. `voice:active` indica si hay una voz en reproducción y regula música y ambiente.
 
-Eventos que existen: `vessel:hit` `controls:release` `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed` `lanterns:refresh` (llegó un edificio modelado: `lanterns.js` vuelve a buscar bombillas).
+Eventos que existen: `vessel:hit` `controls:release` `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed` `lanterns:refresh` (llegó un edificio modelado: `lanterns.js` vuelve a buscar bombillas) `building:loaded` (`{ b, root }`, lo usa `doors.js`) `door:open` (suena la puerta).
 
 El HUD de encargos escucha `quest:accepted`, `quest:completed`, `cargo:changed`, `cargo:added`, `trade:done` y `map:changed`. El tráfico se actualiza con el paso de simulación.
 
