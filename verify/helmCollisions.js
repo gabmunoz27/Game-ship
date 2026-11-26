@@ -5,12 +5,13 @@ import { vessels, condition, blocksVesselMotion, tickContacts, hitVessel } from 
 import { stepTraffic } from '../src/sim/traffic.js';
 import { mapOf } from '../src/maps/index.js';
 import { goTo } from '../src/sim/dev.js';
-const fresh=()=>{const s=createState('lochMorag');Object.assign(s.boat,{x:30,z:0,heading:0});return s;};
+// Agua abierta al oeste del lago (el este lo ocupan los embarcaderos de Puerto Marea).
+const fresh=()=>{const s=createState('lochMorag');Object.assign(s.boat,{x:-30,z:0,heading:0});return s;};
 const run=(s,n=20)=>{for(let i=0;i<n;i++)step(s,.05);};
 export const helmChecks=[
  ['teclas sustituyen el rumbo, aceleran y sueltan con inercia',()=>{
-  const s=fresh();assert(plotCourse(s,35,0).ok);setHelm(s,1,0);assert.equal(s.boat.course,null);
-  run(s);assert(s.boat.x>30 && s.boat.speed>1);const speed=s.boat.speed;
+  const s=fresh();assert(plotCourse(s,-25,0).ok);setHelm(s,1,0);assert.equal(s.boat.course,null);
+  run(s);assert(s.boat.x>-30 && s.boat.speed>1);const speed=s.boat.speed;
   setHelm(s);run(s);assert(s.boat.speed<speed);assert.equal(s.boat.helm,null);
  }],
  ['espacio aumenta la velocidad y el timón cambia de dirección',()=>{
@@ -18,12 +19,12 @@ export const helmChecks=[
   assert(b.boat.speed>a.boat.speed);setHelm(a,0,1);run(a,10);assert(a.boat.heading>0);
  }],
  ['marcha atrás y pasos grandes respetan tierra y muelles',()=>{
-  const s=fresh();setHelm(s,-1,0);run(s);assert(s.boat.x<30);
+  const s=fresh();setHelm(s,-1,0);run(s);assert(s.boat.x<-30);
   setHelm(s,1,0,true);for(let i=0;i<100;i++) {step(s,.4);assert(mapOf(s).navigable(s.boat.x,s.boat.z));}
  }],
  ['no mueve durante prólogo o atraque; un salto elimina teclas mantenidas',()=>{
-  const s=fresh();s.docked='portDun';setHelm(s,1,1,true);run(s);assert.equal(s.boat.x,30);
-  s.docked=null;s.intro={stage:'talk'};setHelm(s,1,0);run(s);assert.equal(s.boat.x,30);
+  const s=fresh();s.docked='portDun';setHelm(s,1,1,true);run(s);assert.equal(s.boat.x,-30);
+  s.docked=null;s.intro={stage:'talk'};setHelm(s,1,0);run(s);assert.equal(s.boat.x,-30);
   s.intro=null;setHelm(s,1,0);goTo(s,'lochMorag','villa:portDun');assert.equal(s.boat.helm,null);
  }]
 ];

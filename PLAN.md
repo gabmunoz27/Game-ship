@@ -256,3 +256,17 @@ Se conserva el contacto con suelo continuo al caminar o correr cuesta abajo, con
 ## Cámara sincronizada y sombras cercanas (26/11/2026)
 
 La cámara se actualiza en lateUpdate después de simulación y representación, eliminando el retraso de un cuadro frente al personaje. En perspectiva se desactiva el SSAO de resolución reducida para evitar halos; permanece la sombra solar. La panorámica conserva sombras de contacto. Prueba de seguimiento con tiempos de cuadro variables.
+
+## Vuelta a Loch Morag (26/11/2026)
+
+- Se quitó el Archipiélago de las Mareas (`src/maps/archipelago.js`, `src/world/regions.js`): era demasiado grande. El juego vuelve a empezar en Loch Morag.
+- Todo lo nuevo de Puerto Marea vive ahora en Loch Morag: terreno con colinas, plaza con el ancla, caminos, casas modulares, bosque, faroles, muelle de 6 m con malecón y escalones, cartel de llegada y nombre bajo el minimapa.
+- Puerto Marea usa solo los modelos de la autora (public/models/pueblo/, con textura JPEG de 1024 px, 0,5–1,1 MB cada uno): Taberna, Mercado y Almacén al este de la plaza mirando hacia ella; Astillero y Faro en la punta oeste; Ahumadero en la ladera; 13 casas (pescador y comerciante, alternadas) alrededor de la plaza y a lo largo de los caminos. Cada edificio va sobre una explanada del terreno. Ya no hay casas modulares. Pendiente: humo de chimeneas (nodos `FX_Humo_*`), comprobar luces de noche en un equipo real y la cámara a pie pegada a edificios grandes.
+- Puerto Marea se corrió un poco por la orilla sur (ángulo −0,8 en vez de −0,55): con el muelle ancho, en el lugar anterior el barco quedaba sin salida.
+- Las partidas guardadas en el archipiélago pasan a Loch Morag, frente a Puerto Marea, con monedas, carga, encargos y mejoras.
+
+## Marcha proporcional y faroles despejados (26/11/2026)
+
+Marcha a PLAYER_HEIGHT × 1,7 (2,89 m/s), carrera × 3,2 (5,44 m/s). Inercia exponencial de lambda 10 e integración analítica de distancia, idéntica a 60/120 Hz; giro visual suavizado por el arco más corto. Animaciones con timeScale proporcional a la velocidad medida. FOV de seguimiento pasa gradualmente de 68° a 72° al alcanzar carrera. Los bucles del mundo y sala conservan delta limitado a 0,05 s.
+
+Puerto Marea mide todas las casas completas mediante Box3 preciso antes de colocar accesorios, ampliado 1,2 m; descarta postes y accesorios cuyo volumen lo intersecte. El conjunto de luces también excluye bombillas dentro de esos volúmenes. Pruebas con las casas reales (incluidos anexos) y locomoción a distintas frecuencias.

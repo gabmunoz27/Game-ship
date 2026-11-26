@@ -8,11 +8,12 @@ export default {
       mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;ctx.world.add(mesh);return mesh;
     };
     box(0,-.2,0,24,.4,20,'#787b78');
-    box(0,4.2,0,24,.3,20,'#89999a');
-    box(0,1.8,-10,24,3.6,.5,'#3f6364');
-    box(0,1.8,10,24,3.6,.5,'#3f6364');
-    box(-12,1.8,0,.5,3.6,20,'#647779');
-    box(12,1.8,0,.5,3.6,20,'#647779');
+    // Techo a 6,4 m: subido a los bloques de 2,8 m (trepando), la cabeza no lo atraviesa.
+    box(0,6.4,0,24,.3,20,'#89999a');
+    box(0,3.1,-10,24,6.2,.5,'#3f6364');
+    box(0,3.1,10,24,6.2,.5,'#3f6364');
+    box(-12,3.1,0,.5,6.2,20,'#647779');
+    box(12,3.1,0,.5,6.2,20,'#647779');
     const grid=new THREE.GridHelper(24,24,'#b7c7bc','#919e97');grid.position.y=.012;grid.scale.z=20/24;ctx.world.add(grid);
     room.pedestrianObstacles.forEach((b,i)=>box(b.x,b.h/2,b.z,b.w,b.h,b.d,i<3?'#d6b371':'#687f8d'));
     // Marcas de salida y carril libre para comparar caminar y correr.

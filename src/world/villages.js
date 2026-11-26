@@ -10,6 +10,7 @@ export default {
     const g = new THREE.Group();
     const wood = flat({ color: '#a5733f' }), dark = flat({ color: '#5e4127' });
     PORTS.forEach(port => {
+      if (port.halfWidth) return;   // muelle propio (Puerto Marea en el archipiélago): lo dibuja world/puertoMarea.js
       const [ax, az] = [port.shore[0] + port.n[0] * PIER.inland, port.shore[1] + port.n[1] * PIER.inland], [bx, bz] = [port.shore[0] - port.n[0] * PIER.seaward, port.shore[1] - port.n[1] * PIER.seaward];
       const len = Math.hypot(bx - ax, bz - az), ang = -Math.atan2(bz - az, bx - ax);
       const deck = new THREE.Mesh(new THREE.BoxGeometry(len, .25, PIER.halfWidth * 2), wood);

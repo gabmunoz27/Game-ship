@@ -57,7 +57,8 @@ export default {
   },
   update(ctx) {
     const s=ctx.state,p=s.explorer?.active?s.explorer:s.boat;
-    atlasPosition.hidden=s.map!=='archipelago';atlasPosition.style.left=(p.x/9+50)+'%';atlasPosition.style.top=(p.z/5.2+50)+'%';
+    atlasPosition.hidden=true;   // el atlas ilustrado ya no tiene un mapa jugable propio
+    atlasPosition.style.left=(p.x/9+50)+'%';atlasPosition.style.top=(p.z/5.2+50)+'%';
     const bearing=ctx.cam.thirdPerson && Number.isFinite(ctx.viewYaw) ? Math.atan2(Math.sin(ctx.viewYaw),-Math.cos(ctx.viewYaw))*180/Math.PI : (s.explorer?.active?Math.atan2(Math.sin(p.heading),-Math.cos(p.heading)):Math.atan2(Math.cos(p.heading),-Math.sin(p.heading)))*180/Math.PI;
     const delta=a=>((a-bearing+540)%360+360)%360-180;
     for(const mark of marks){const d=delta(mark.degrees);mark.el.style.left=(50+d/180*100)+'%';mark.el.hidden=Math.abs(d)>90;}

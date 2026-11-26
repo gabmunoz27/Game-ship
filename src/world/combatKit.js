@@ -20,11 +20,11 @@ export function makeCombatKit(parent) {
       return;
     }
     if(c.weapon==='sword') {
-      const a=c.attack,f=swordFrame(a?a.elapsed/WEAPONS.sword.duration:null,!!c.dodge);
+      const a=c.attack,f=swordFrame(a?a.elapsed/(a.duration||WEAPONS.sword.duration):null,!!c.dodge,a?.move);
       root.position.set(f.grip[0],.7+f.grip[1],f.grip[2]);root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...f.blade).normalize());return;
     }
     if(hand){hand.getWorldPosition(point);parent.worldToLocal(point);root.position.copy(point);}else root.position.set(-.32,.92,.3);
-    const a=c.attack,phase=a?Math.min(1,a.elapsed/WEAPONS[a.weapon].duration):0;
+    const a=c.attack,phase=a?Math.min(1,a.elapsed/(a.duration||WEAPONS[a.weapon].duration)):0;
     root.rotation.set(c.weapon==='sword'?(a?-.3-Math.sin(phase*Math.PI)*2.1:.2):0,0,c.weapon==='sword'?-.2:0);
     if(c.reloading)root.rotation.x=.8;
   }};

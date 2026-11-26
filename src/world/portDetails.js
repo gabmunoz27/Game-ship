@@ -11,14 +11,6 @@ function fence(length, iron = false) {
   return g;
 }
 export function buildPortDetails(ctx, town, place, P) {
-  // Cercas laterales de jardines: dejan libres puertas, calle central y paseo del puerto.
-  for(let row=0;row<3;row++) for(const j of [0,1,2,6]) {
-    const u=-31+j*7.2+(row%2)*2, v=7+row*7+Math.sin(j)*.8;
-    const f=place(fence(3.1,row===2),u+2.4,v+.5);
-    f.rotation.y+=Math.PI/2;
-    place(box(2.6,.16,.65,'#677344'),u,v+2.2);
-  }
-  place(fence(2,true),-4.5,4.7); place(fence(2,true),3.1,4.7);
   const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
   const c=canvas.getContext('2d'), grad=c.createRadialGradient(32,32,0,32,32,32);
   grad.addColorStop(0,'rgba(255,230,165,1)');grad.addColorStop(.18,'rgba(255,193,90,.65)');grad.addColorStop(1,'rgba(255,160,50,0)');

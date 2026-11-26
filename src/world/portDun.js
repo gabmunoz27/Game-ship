@@ -1,18 +1,20 @@
 import * as THREE from 'three';
-import { buildPortDetails } from './portDetails.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mapOf } from '../maps/index.js';
 import { fishingBoat } from './harborBoats.js';
-import { anchorMonument, buildStreets, portHouses } from './portStreets.js';
+import { anchorMonument } from './portStreets.js';
+import { villageLayout } from '../maps/puertoMarea.js';
 import { person, placePeople, animatePeople, house, lampPost, lightUp, mat, box, cyl, townFrame } from './townKit.js';
 
 let moored = [], workers = [], deckPoint, updateLights;
 // Se agrupan las piezas inmóviles por material para dibujar el pueblo en pocas llamadas.
 function batch(group) {
   group.updateMatrixWorld(true);
-  const materials = new Map();
+  const materials = new Map(), bulbs = [];
   group.traverse(o => {
     if (!o.isMesh) return;
+    // Las bombillas de los faroles quedan sueltas: world/lanterns.js las busca para ponerles halo y luz.
+    if (o.material.userData?.lantern) { const b = new THREE.Mesh(o.geometry, o.material); o.matrixWorld.decompose(b.position, b.quaternion, b.scale); bulbs.push(b); return; }
     const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     geo.applyMatrix4(o.matrixWorld);
     if (!materials.has(o.material)) materials.set(o.material, []);
@@ -23,6 +25,7 @@ function batch(group) {
     const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
     mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
   }
+  for (const b of bulbs) group.add(b);
 }
 export default {
   id: 'portDun', label: 'Puerto pesquero de Port Dun',
@@ -37,21 +40,11 @@ export default {
       mesh.position.set(x,y ?? h,z); mesh.rotation.y = angle; town.add(mesh);
       return mesh;
     }
-    const cottages = portHouses();
-    for (let row=0; row<3; row++) for (let j=0; j<7; j++) {
-      const u=j===4 ? (row%2 ? 2.6 : -5.1) : -31+j*7.2+(row%2)*2, v=7+row*7+Math.sin(j)*.8;
-      const h=place(cottages[(row+j)%cottages.length].clone(),u,v);
-      h.rotation.y += Math.sin(j*4+row)*.14;
-      // Un zócalo ancla las casas en la pendiente.
-      place(box(3.5,1.6,3,'#928a78'),u,v,h.position.y-.75).rotation.y=h.rotation.y;
-    }
-    for (let j=0; j<29; j++) {
-      const v=j*.86;
-      place(box(1.35,.28,1.05,'#ae926d'),-20,v,P(-20,v)[1]-.06);
-    }
-    buildStreets(place, P);
-    place(anchorMonument(), -.4, 4);
-    place(house(5.3,3,2.4,'#48545b','#998470'),-9,3.2);
+    // Casas, calles, plaza, árboles y faroles del pueblo: world/puertoMarea.js (a partir de maps/puertoMarea.js).
+    // Aquí queda el frente del puerto: el ancla en el centro de la plaza, las cajas, las redes y los muelles
+    // (el almacén es un edificio modelado: AlmacenPortuario en maps/puertoMarea.js).
+    const L = villageLayout(map);
+    if (L) { const a = anchorMonument(); a.position.set(L.plaza.x, L.plaza.y, L.plaza.z); a.rotation.y = angle; town.add(a); }
     for(let j=0;j<7;j++) {
       const u=-14+j*.83;
       place(j%3 ? box(.68,.68,.64,'#a98155') : cyl(.34,.31,.8,8,'#7d563d'),u,1.25,1.05);
@@ -60,9 +53,11 @@ export default {
     for(const u of [-15,-11]) place(cyl(.06,.09,2,6,'#614c37'),u,2,1.6);
     for(let j=0;j<=12;j++) place(box(.035,1,.035,'#675a48'),-15+j/3,2,1.85);
     for(let j=0;j<=4;j++) place(box(4,.035,.035,'#675a48'),-13,2,1.35+j*.25);
-    for(const u of [-32,-19,-5,1]) place(lampPost(),u,.45,.73);
+    // Faroles del paseo: en pilotes del lado del mar, fuera del paso.
+    const dy = (port.deckHeight ?? .78) - .78;
+    for(const u of [-32,-19,-9]) { place(cyl(.14,.16,2.4,7,'#4f3a2a'),u,-.95,-.3+dy); place(lampPost(),u,-.95,.73+dy+.18); }
     deckPoint = (u,v) => {
-      return [port.shore[0]+port.t[0]*u+port.n[0]*v,.78,port.shore[1]+port.t[1]*u+port.n[1]*v];
+      return [port.shore[0]+port.t[0]*u+port.n[0]*v,.78+dy,port.shore[1]+port.t[1]*u+port.n[1]*v];
     };
     const piers = port.waterfront.filter(piece => piece.kind === 'pier');
     for (let i=0; i<5; i++) {
@@ -80,7 +75,7 @@ export default {
         const boat = fishingBoat(piece,moored.length);
         const [x,,z] = P(u,v); boat.position.set(x,.07,z); boat.rotation.y=angle; ctx.world.add(boat);
         const ropeEnd = new THREE.Vector3(...P(u-piece.side*(width/2+.44),v-depth*.33));
-        ropeEnd.y=.78;
+        ropeEnd.y=.78+dy;
         const ropeStart = new THREE.Vector3(...P(u-piece.side*width*.42,v-depth*.33)); ropeStart.y=.39;
         const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints([ropeStart,ropeEnd]),new THREE.LineBasicMaterial({color:'#b39872'}));
         ctx.world.add(cord);
@@ -88,16 +83,15 @@ export default {
         boat.userData.damageId = `${ctx.state.map}:${port.village}:${port.waterfront.indexOf(piece)}`;
         moored.push(boat); continue;
       }
-      place(box(width,.22,depth,'#89694c'),u,v,.59);
+      place(box(width,.22,depth,'#89694c'),u,v,.59+dy);
       const along = kind === 'walkway', count = Math.ceil((along?width:depth)/.48);
       for(let j=0;j<count;j++) {
         const k=(j+.5)/count-.5;
         place(box(along?width/count-.025:width,.08,along?depth:depth/count-.025,j%4?'#ac875d':'#97744f'),
-          u+(along?k*width:0),v+(along?0:k*depth),.73);
+          u+(along?k*width:0),v+(along?0:k*depth),.73+dy);
       }
-      for(const x of [-1,1]) for(const z of [-1,1]) place(cyl(.13,.15,3,6,'#584334'),u+x*(width/2-.15),v+z*(depth/2-.15),-.56);
+      for(const x of [-1,1]) for(const z of [-1,1]) place(cyl(.13,.15,3+dy,6,'#584334'),u+x*(width/2-.15),v+z*(depth/2-.15),-.56+dy/2);
     }
-    updateLights = buildPortDetails(ctx, town, place, P);
     batch(town); ctx.world.add(town);
   },
   update(ctx) {

@@ -2,6 +2,7 @@ import { movementChecks } from './movementTuning.js';
 import { frameChecks } from './frameOrder.js';
 import { animationChecks } from './characterAnimation.js';
 import { combatChecks } from './combat.js';
+import { puertoMareaChecks } from './puertoMarea.js';
 import { roomChecks } from './testRoom.js';
 import { atlasChecks } from './atlas.js';
 import { explorationChecks } from './exploration.js';
@@ -57,6 +58,7 @@ export const suites = {
   'sincronización de cámara': frameChecks,
   'animaciones del personaje': animationChecks,
   'combate de práctica': combatChecks,
+  'Puerto Marea': puertoMareaChecks,
   'cuarto de pruebas': roomChecks,
   'atlas y regiones bloqueadas': atlasChecks,
   'exploración a pie y nadando': explorationChecks,
@@ -225,8 +227,8 @@ export const suites = {
       assert.deepEqual(events, ['course:set', 'course:updated', 'course:updated', 'course:set']);
     }],
     ['rechaza un rumbo a tierra', () => { const s = fresh(); assert.equal(nav.plotCourse(s, 170, 0).reason, 'sin-agua'); }],
-    ['el barco llega a su destino', () => { const s = fresh(); moveTo(s, 0, 0); assert.ok(nav.plotCourse(s, 20, 0).ok);
-      for (let i = 0; i < 2000 && s.boat.course; i++) nav.step(s, 1 / 60); assert.equal(s.boat.course, null); assert.ok(Math.hypot(s.boat.x - 20, s.boat.z) < 2); }],
+    ['el barco llega a su destino', () => { const s = fresh(); moveTo(s, -40, 10); assert.ok(nav.plotCourse(s, -20, 10).ok);   // agua libre, lejos del tráfico y del puerto
+      for (let i = 0; i < 2000 && s.boat.course; i++) nav.step(s, 1 / 60); assert.equal(s.boat.course, null); assert.ok(Math.hypot(s.boat.x + 20, s.boat.z - 10) < 2); }],
     ['el barco nunca sale del agua', () => { const s = fresh(); s.boat.heading = 0; for (let i = 0; i < 3000; i++) { s.boat.speed = 9; nav.step(s, 1 / 60); } assert.ok(map.navigable(s.boat.x, s.boat.z)); }],
     ['si hay tierra en medio, el rumbo la rodea en vez de rechazarse', () => { const s = fresh(); s.map = 'kyle'; const i = kyle.islands[1];
       moveTo(s, i.x - 30, i.z); const r = nav.plotCourse(s, i.x + 30, i.z); assert.ok(r.ok, r.reason); assert.ok(r.path.length > 1, 'no rodeó la isla'); }],

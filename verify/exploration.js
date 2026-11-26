@@ -44,7 +44,7 @@ export const explorationChecks=[
    }
  }],
  ['desembarcar al muelle y volver al barco sin moverlo',()=>{
-   const s=docked(),p=s.explorer;assert(p.active);assert(!p.swimming);assert.equal(p.y,.78);assert.equal(s.docked,null);assert(canBoard(s));
+   const s=docked(),p=s.explorer;assert(p.active);assert(!p.swimming);assert.equal(p.y,mapOf(s).portOf('portDun').deckHeight??.78);assert.equal(s.docked,null);assert(canBoard(s));
    const b=JSON.stringify(s.boat);setHelm(s,1,1,true);step(s,2);assert.equal(JSON.stringify(s.boat),b);
    assert(!plotCourse(s,0,0).ok);assert(!cross(s,'pasoPiedras').ok);assert(board(s));assert(!p.active);
  }],
@@ -69,7 +69,7 @@ export const explorationChecks=[
    const s=docked(),m=mapOf(s),obs=pedestrianObstacles(m),o=obs[0];assert(obstructed(m,obs,o.x,o.z,m.height(o.x,o.z)));
    assert(obstructed(m,obs,m.SIZE.w,0,0));
    const p=s.explorer;
-   for(let a=0;a<Math.PI*2;a+=.2) {p.x=o.x+Math.cos(a)*4;p.z=o.z+Math.sin(a)*4;p.y=surface(m,p.x,p.z).y;if(!obstructed(m,obs,p.x,p.z,p.y))break;}
+   const r=Math.max(o.w,o.d)/2+1.5;for(let a=0;a<Math.PI*2;a+=.2) {p.x=o.x+Math.cos(a)*r;p.z=o.z+Math.sin(a)*r;p.y=surface(m,p.x,p.z).y;if(!obstructed(m,obs,p.x,p.z,p.y))break;}
    assert(!obstructed(m,obs,p.x,p.z,p.y));setWalking(s,o.x-p.x,o.z-p.z,true);stepExplorer(s,2);
    assert(!obstructed(m,obs,p.x,p.z,p.y));
  }],

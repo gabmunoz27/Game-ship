@@ -1,7 +1,11 @@
 import { WALK_SPEED, RUN_SPEED, dampMotion } from '../core/movement.js';
 import { slideSpeed } from './combat.js';
 import { mapOf } from '../maps/index.js';
-import { surface, pedestrianObstacles, obstructed } from '../maps/exploration.js';
+import { surface, pedestrianObstacles, obstructed, ledgeAhead } from '../maps/exploration.js';
+
+// Trepar: cuánto alcanza con las manos sobre los pies (el borde tiene que quedar entre REACH_MIN y REACH_MAX)
+// y cuánto dura colgado y subiendo.
+export const CLIMB = { reachMin:1, reachMax:2.3, hang:.22, up:.9, hangDrop:2.05, chestDrop:1.25 };
 import { emit } from '../core/events.js';
 
 export const exploring = s => !!s.explorer?.active;
@@ -13,7 +17,7 @@ export function setWalking(s,x=0,z=0,run=false) {
 }
 export function jump(s) {
   const p=s.explorer;
-  if(!p?.active||s.intro||!p.grounded||p.swimming||s.combat?.dodge||s.combat?.attack||(s.combat&&s.combat.hp<=0))return false;
+  if(!p?.active||s.intro||!p.grounded||p.climb||p.swimming||s.combat?.dodge||s.combat?.attack||(s.combat&&s.combat.hp<=0))return false;
   p.vy=6; p.grounded=false; return true;
 }
 export function canBoard(s) {
@@ -25,7 +29,8 @@ export function leaveBoat(s) {
   if(s.intro||exploring(s)||mapOf(s).indoor)return false;
   const map=mapOf(s),b=s.boat,port=s.docked&&map.portOf(s.docked);
   let x,z;
-  if(port) { x=port.shore[0]-port.n[0]*9;z=port.shore[1]-port.n[1]*9; }
+  // Baja al costado del muelle donde está amarrado el barco (en un muelle ancho, el centro queda lejos del casco).
+  if(port) { const side=Math.max(0,(port.halfWidth??0)-.6);x=port.shore[0]-port.n[0]*9+port.t[0]*side;z=port.shore[1]-port.n[1]*9+port.t[1]*side; }
   else {
     // Busca un lateral libre del casco sin colocar al personaje dentro de una casa.
     for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0]) {
@@ -46,9 +51,39 @@ export function board(s) {
   s.explorer.active=false;s.explorer.input={x:0,z:0,run:false};
   emit('controls:release');emit('explorer:changed',{active:false});return true;
 }
+// Mientras trepa no responde a los controles: cuelga del borde, se impulsa y termina parado arriba.
+function stepClimb(p,dt) {
+  const c=p.climb;c.elapsed+=dt;
+  const t=Math.max(0,c.elapsed-CLIMB.hang)/CLIMB.up;
+  p.vy=0;p.vx=0;p.vz=0;p.speed=0;p.grounded=false;p.heading=c.heading;
+  if(c.elapsed<CLIMB.hang){p.x=c.hangX;p.z=c.hangZ;p.y=c.top-CLIMB.hangDrop;return;}
+  // Tres tramos, al ritmo de la animación: se impulsa pegado a la pared hasta tener el pecho en el borde (manos
+  // apoyadas arriba); sube las piernas al borde; avanza y se para.
+  const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+  const pull=ease(t/.45),mantle=ease((t-.45)/.35),walk=ease((t-.8)/.2);
+  const chest=c.top-CLIMB.chestDrop,lip=.35;     // lip: cuánto entra sobre el borde al subir las piernas
+  p.y=c.top-CLIMB.hangDrop+(chest-(c.top-CLIMB.hangDrop))*pull+(c.top-chest)*mantle;
+  const dx=c.topX-c.hangX,dz=c.topZ-c.hangZ,len=Math.hypot(dx,dz)||1,onEdge=Math.min(1,(.3+lip)/len);
+  const k=onEdge*mantle+(1-onEdge)*walk;
+  p.x=c.hangX+dx*k;p.z=c.hangZ+dz*k;
+  if(t>=1){p.y=c.top;p.grounded=true;p.climb=null;}
+}
+function tryGrab(s,map,obs) {
+  const p=s.explorer,input=p.input||{};
+  if(p.grounded||p.swimming||p.climb||s.combat?.attack||s.combat?.dodge||!(input.x||input.z))return false;
+  const edge=ledgeAhead(map,obs,p.x,p.z,p.heading);
+  if(!edge)return false;
+  const above=edge.top-p.y;
+  if(above<CLIMB.reachMin||above>CLIMB.reachMax)return false;
+  // Solo bordes sobre los que se puede estar parado (cajas, muros bajos); no techos de casas ni árboles.
+  if(surface(map,edge.topX,edge.topZ).y<edge.top-.05)return false;
+  p.climb={elapsed:0,top:edge.top,hangX:edge.hangX,hangZ:edge.hangZ,topX:edge.topX,topZ:edge.topZ,heading:edge.faceHeading};
+  p.vy=0;emit('explorer:grab',{top:edge.top});return true;
+}
 export function stepExplorer(s,dt) {
   if(!exploring(s)||s.intro||dt<=0)return;
   const p=s.explorer,map=mapOf(s),obs=obstacles(map),steps=Math.max(1,Math.ceil(dt/.025)),h=dt/steps;
+  if(p.climb){stepClimb(p,dt);return;}
   for(let i=0;i<steps;i++) {
     const c=s.combat, input=c?.dodge||p.input||{x:0,z:0};
     const speed=c&&c.hp<=0?0:c?.dodge?slideSpeed(c.dodge.elapsed):(p.swimming?2.5:input.run?RUN_SPEED:WALK_SPEED)*(c?.attack?.weapon==='pistol'?0:c?.attack ? .35 : 1);
@@ -79,5 +114,6 @@ export function stepExplorer(s,dt) {
     else {p.vy-=16*h;p.y+=p.vy*h;}
     if(p.y<=level) {p.y=level;p.vy=0;p.grounded=true;} else p.grounded=false;
     p.swimming=ground.swimming && p.y<.1;
+    if(tryGrab(s,map,obs))return;
   }
 }

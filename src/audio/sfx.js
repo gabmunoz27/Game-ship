@@ -41,8 +41,13 @@ async function load(id, n) {
       }
     } catch { /* Prueba el siguiente formato o el instrumento local. */ }
   }
-  return synthesize(ac, id, sound.type === 'bucle');
+  // Solo los sonidos sin grabación (ver SYNTH_ONLY) usan la versión hecha en código. Los demás, si falta su archivo,
+  // quedan en silencio: la síntesis de animales y voces suena a MIDI y es peor que no oír nada.
+  if (SYNTH_ONLY.has(id)) return synthesize(ac, id, sound.type === 'bucle');
+  console.warn('Falta la grabación de', id, n ? `(variante ${n})` : '', '— queda en silencio.');
+  return ac.createBuffer(1, 1, ac.sampleRate);
 }
+const SYNTH_ONLY = new Set(['fuelle', 'telar']);
 function buffer(id, n = 0) {
   const key = n ? `${id}-${n}` : id;
   if (!cache.has(key)) cache.set(key, load(id, n));

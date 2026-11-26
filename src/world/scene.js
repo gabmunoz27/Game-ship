@@ -3,6 +3,11 @@ import { mapOf } from '../maps/index.js';
 import { WALK_SPEED, RUN_SPEED } from '../core/movement.js';
 import { followPose } from './followCamera.js';
 import { createFinish } from './finish.js';
+import { on } from '../core/events.js';
+// Sombras del sol: nítidas cerca de Ewan (cuadro de ±45 m alrededor de la cámara de seguimiento); en la vista
+// panorámica el cuadro se agranda para cubrir lo que se ve.
+const SHADOW_NEAR = 45, SHADOW_MAP = 2048;
+let shadowR = 0, wideR = 100;
 // Cámara de seguimiento en tercera persona; la ortográfica queda como vista panorámica.
 const SUN_DIR = new THREE.Vector3(70, 50, -42).normalize(), CAM_OFF = new THREE.Vector3(0, 160, 112);
 const focus = new THREE.Vector3(), goal = new THREE.Vector3();
@@ -15,7 +20,7 @@ function resize(canvas) {
   const a = w / h, vh = a < 1 ? cam.h * 1.25 : cam.h;
   Object.assign(camera, { left: -vh * a / 2, right: vh * a / 2, top: vh / 2, bottom: -vh / 2 }); camera.updateProjectionMatrix();
   // si se aleja mucho la cámara, la sombra del sol cubre más terreno
-  const r = Math.max(100, vh * a * .75); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix();
+  wideR = Math.max(100, vh * a * .75);
 }
 
 export default {
@@ -27,14 +32,16 @@ export default {
     renderer.setPixelRatio(Math.min(devicePixelRatio, ctx.mobile ? 1.25 : 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    const scene = new THREE.Scene(); scene.background = new THREE.Color('#22382c');
-    const hemi = new THREE.HemisphereLight('#bcd4ff', '#4a5a3a', 1.5);
+    renderer.toneMappingExposure = 1.05;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color('#8bb8d9');
+    // Neblina exponencial del color del horizonte (daylight.js la tiñe con el cielo de cada franja).
+    scene.fog = new THREE.FogExp2('#8bb8d9', .0055);
+    const hemi = new THREE.HemisphereLight('#8bb8d9', '#5e4d3b', 1.5);
     scene.add(hemi);
-    sun = new THREE.DirectionalLight('#fff0cf', 3.1);
-    sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+    sun = new THREE.DirectionalLight('#fff0d4', 3.1);
+    sun.castShadow = true; sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
     Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, near: 1, far: 400 });
-    sun.shadow.bias = -.0006; sun.shadow.normalBias = .35;
+    sun.shadow.bias = -.0005; sun.shadow.normalBias = .04;
     scene.add(sun, sun.target);
     camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
     followCamera = new THREE.PerspectiveCamera(68, 1, .08, 1400);
@@ -43,7 +50,15 @@ export default {
     cam = { thirdPerson: true, yaw: 0, yawOffset: 0, pitch: 0, boatDistance: 18, walkDistance: 3.6, h: 72, min: 30, max: 95, free: false, pan: new THREE.Vector3(), panLimit: 18, panning: false, target: new THREE.Vector3(), apply: () => resize(canvas) };
     Object.assign(ctx, { cam, cameraFocus: focus, scene, world, camera, followCamera, viewCamera: followCamera, renderer, lights: { sun, hemi }, sunDir: SUN_DIR.clone(), night: 0 });
     focus.set(ctx.state.boat.x, 0, ctx.state.boat.z);
-    finish = createFinish(renderer, scene, camera, ctx.mobile);
+    finish = createFinish(renderer, scene, camera, ctx.mobile, followCamera);
+    // Botón "Efectos": oclusión ambiental y resplandor. De fábrica, encendidos en computadora y apagados en celular.
+    let effects = !ctx.mobile;
+    try { const saved = localStorage.getItem('lm-post-effects'); if (saved) effects = saved === 'on'; } catch {}
+    ctx.graphics = { ...ctx.graphics, effects }; finish.setEffects(effects);
+    on('graphics:effects', ({ enabled }) => {
+      ctx.graphics.effects = !!enabled; finish.setEffects(!!enabled);
+      try { localStorage.setItem('lm-post-effects', enabled ? 'on' : 'off'); } catch {}
+    });
     resize(canvas);
     addEventListener('resize', () => resize(canvas));
     canvas.addEventListener('wheel', e => { e.preventDefault(); if(cam.thirdPerson&&!cam.free){const key=ctx.state.explorer?.active?'walkDistance':'boatDistance';const limits=ctx.state.explorer?.active?[2.5,6]:[15,30];cam[key]=Math.max(limits[0],Math.min(limits[1],cam[key]*(e.deltaY>0?1.08:.93)));return;} cam.h = Math.max(cam.min, Math.min(cam.max, cam.h * (e.deltaY > 0 ? 1.08 : .93))); resize(canvas); }, { passive: false });
@@ -90,7 +105,13 @@ export default {
       followCamera.lookAt(...pose.target);
       followCamera.updateMatrixWorld();
     }
-    sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(ctx.sunDir, 180);
+    // Cuadro de sombra: chico (nítido) siguiendo a Ewan o al barco; grande en la panorámica.
+    const r = ctx.viewCamera === followCamera && !ctx.introCamera ? SHADOW_NEAR : wideR;
+    if (r !== shadowR) { shadowR = r; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
+    // El centro se mueve de a un píxel de sombra: así los bordes no tiemblan al caminar.
+    const texel = 2 * r / SHADOW_MAP, center = ctx.viewCamera === followCamera ? goal : focus;
+    sun.target.position.set(Math.round(center.x / texel) * texel, 0, Math.round(center.z / texel) * texel);
+    sun.position.copy(sun.target.position).addScaledVector(ctx.sunDir, 180);
   },
   render(ctx) { finish.render(ctx.introCamera || ctx.viewCamera || camera); }
 };

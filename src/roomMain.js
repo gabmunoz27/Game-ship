@@ -16,6 +16,8 @@ import roomUI from './ui/testRoom.js';
 // Entrada independiente: reutiliza locomoción y cámara sin cargar el archipiélago ni guardar la partida.
 [scene,{id:'combat',label:'Reglas de combate',update:(ctx,dt)=>stepCombat(ctx.state,dt)},{id:'walking',label:'Locomoción',update:(ctx,dt)=>stepExplorer(ctx.state,dt)},room,explorer,combatWorld,input,combatInput,root,controls,roomUI,combatUI,combatAudio].forEach(register);
 const ctx={state:createRoomState(),canvas:document.getElementById('c'),time:0};
+// ?debug deja el cuarto a mano en la consola del navegador (window.game), como en el juego principal.
+if(new URLSearchParams(location.search).has('debug'))window.game={ctx};
 initAll(ctx);buildAll(ctx);
 let last=performance.now();
 function frame(now) {

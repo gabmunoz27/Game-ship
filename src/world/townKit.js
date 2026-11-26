@@ -4,10 +4,18 @@ import * as THREE from 'three';
 // Todo es geometría provisional: se reemplaza por modelos de Blender sin tocar las villas.
 const mats = new Map();
 export const mat = color => { if (!mats.has(color)) mats.set(color, new THREE.MeshLambertMaterial({ color, flatShading: true })); return mats.get(color); };
-export const glow = new THREE.MeshBasicMaterial({ color: '#8a97a8' }), lamp = new THREE.MeshBasicMaterial({ color: '#d8c98f' });
-const GLOW_DAY = new THREE.Color('#8a97a8'), GLOW_NIGHT = new THREE.Color('#ffd27a'), LAMP_DAY = new THREE.Color('#d8c98f'), LAMP_NIGHT = new THREE.Color('#fff0a8');
+// Ventanas: de noche un ámbar suave (#ffbe6b atenuado); glowOff son ventanas que quedan a oscuras (variación natural).
+export const glow = new THREE.MeshBasicMaterial({ color: '#8a97a8' }), glowOff = new THREE.MeshBasicMaterial({ color: '#7d8996' });
+// Bombillas de los faroles: material con emisión cálida (#ffaa44), así brillan a cualquier distancia sin necesitar luces.
+export const lamp = new THREE.MeshStandardMaterial({ color: '#d8c98f', emissive: 0xffaa44, emissiveIntensity: .05, roughness: .6, metalness: 0 });
+lamp.userData.lantern = true;
+const GLOW_DAY = new THREE.Color('#8a97a8'), GLOW_NIGHT = new THREE.Color('#ffbe6b').multiplyScalar(.72), OFF_NIGHT = new THREE.Color('#2a3038');
 /** Ventanas y faroles se encienden con la noche. Lo llama cada villa en su update; da igual cuántas veces. */
-export function lightUp(night) { glow.color.lerpColors(GLOW_DAY, GLOW_NIGHT, Math.min(1, night * 1.4)); lamp.color.lerpColors(LAMP_DAY, LAMP_NIGHT, night); }
+export function lightUp(night) {
+  glow.color.lerpColors(GLOW_DAY, GLOW_NIGHT, Math.min(1, night * 1.4));
+  glowOff.color.lerpColors(GLOW_DAY, OFF_NIGHT, Math.min(1, night * 1.4));
+  lamp.emissiveIntensity = .05 + 1.45 * Math.min(1, night * 1.3);   // de día apagada, de noche 1,5
+}
 export const box = (w, h, d, color, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof color === 'string' ? mat(color) : color); m.position.set(x, y, z); return m; };
 export const cyl = (rt, rb, h, seg, color, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), typeof color === 'string' ? mat(color) : color); m.position.set(x, y, z); return m; };
 
@@ -73,7 +81,7 @@ export function person(coat, extra) {
 export function townFrame(map, port, shift = [0, 0]) {
   const { shore: o, n, t } = port;
   return (u, v) => { u += shift[0]; v += shift[1]; const x = o[0] + t[0] * u + n[0] * v, z = o[1] + t[1] * u + n[1] * v;
-    return [x, Math.max(map.height(x, z), v < 2.6 ? .73 : -9), z]; };
+    return [x, Math.max(map.height(x, z), v < 2.6 ? (port.deckHeight ?? .78) - .05 : -9), z]; };
 }
 /** Prepara a los vecinos (largo de cada ruta, posición de los que se quedan quietos). */
 export function placePeople(people, P) {

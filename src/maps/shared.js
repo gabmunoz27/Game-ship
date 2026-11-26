@@ -52,12 +52,15 @@ export function defineMap(def) {
   const frame = (shore, normal) => { const n = normal || inland(shoreDist, shore[0], shore[1]); return { shore, n, t: [-n[1], n[0]] }; };
   const ports = (def.ports || []).map(p => { const f = frame(p.shore, p.normal);
     const c = p.depth || 6;   // depth: qué tan tierra adentro queda el corazón del pueblo (para la cámara y el rótulo)
+    // Cada puerto puede tener su muelle más ancho (halfWidth) y su cubierta más alta (deckHeight); si no, el de siempre.
+    const hw = p.halfWidth ?? PIER.halfWidth;
     const tipDepth = PIER.seaward + PIER.pileRadius + HULL_RADIUS + .4;
-    const tipWidth = PIER.halfWidth + PIER.pileRadius + HULL_RADIUS + .4;
+    const tipWidth = hw + PIER.pileRadius + HULL_RADIUS + .4;
     const tipCorners = [-1, 1].map(side => p.shore.map((v, i) => v - f.n[i] * tipDepth + side * f.t[i] * tipWidth));
     // Amarre junto al lateral, con la proa hacia las tablas y margen para los pilotes.
-    const berth = p.shore.map((v, i) => v - f.n[i] * 9 + f.t[i] * (PIER.halfWidth + PIER.pileRadius + HULL_RADIUS + .3));
-    return { ...p, ...f, tipCorners, berth, berthHeading: Math.atan2(-f.t[1], -f.t[0]), center: [p.shore[0] + f.n[0] * c, p.shore[1] + f.n[1] * c], land: [p.shore[0] + f.n[0] * 6, p.shore[1] + f.n[1] * 6], dock: [p.shore[0] - f.n[0] * 9 + f.t[0] * 7, p.shore[1] - f.n[1] * 9 + f.t[1] * 7] }; });
+    const berth = p.shore.map((v, i) => v - f.n[i] * 9 + f.t[i] * (hw + PIER.pileRadius + HULL_RADIUS + .3));
+    const dockSide = Math.max(7, hw + PIER.pileRadius + HULL_RADIUS + 1.6);   // punto de aproximación, fuera del margen del muelle
+    return { ...p, ...f, tipCorners, berth, berthHeading: Math.atan2(-f.t[1], -f.t[0]), center: [p.shore[0] + f.n[0] * c, p.shore[1] + f.n[1] * c], land: [p.shore[0] + f.n[0] * 6, p.shore[1] + f.n[1] * 6], dock: [p.shore[0] - f.n[0] * 9 + f.t[0] * dockSide, p.shore[1] - f.n[1] * 9 + f.t[1] * dockSide] }; });
   const exits = (def.exits || []).map(e => { const f = frame(e.shore, e.normal);
     return { radius: 8, ...e, ...f, x: e.shore[0] - f.n[0] * 8, z: e.shore[1] - f.n[1] * 8 }; });
   const portFactor = (x, z) => ports.length ? Math.min(...ports.map(p => smooth(16, 34, Math.hypot(x - p.land[0], z - p.land[1])))) : 1;
@@ -115,7 +118,7 @@ export function pineLayout(map) {
   const tones=['#315f3d','#426e41','#2e5741','#577e40','#36593d','#718b41'];
   for(let n=0;n<14000&&items.length<1700;n++) {
     const x=(rnd()-.5)*(SIZE.w-6),z=(rnd()-.5)*(SIZE.d-6),d=shoreDist(x,z);
-    if(d<beachWidth(x,z)+6||portFactor(x,z)<.7||noise(x*.045+20,z*.045)<.27)continue;
+    if(d<beachWidth(x,z)+6||portFactor(x,z)<.7||noise(x*.045+20,z*.045)<.27||map.inVillage?.(x,z))continue;   // el pueblo trae su propio bosque
     const s=.95+rnd()*.8;
     items.push({x,z,y:height(x,z)-.2,sx:s,sy:s*(.9+rnd()*.35),sz:s,rot:rnd()*6,color:tones[Math.floor(rnd()*tones.length)]});
   }
@@ -129,7 +132,7 @@ export function cliffLayout(map) {
     const at=(along,d)=>[p.x+t[0]*along+p.n[0]*d,p.z+t[1]*along+p.n[1]*d];
     [[.8,.5,.45],[2.6,.78,.25],[4.3,.98,.1]].forEach(([off,base,vary],row)=>{
       const along=(rnd()-.5)*1.2+row*.8,[x,z]=at(along,bw+off+rnd()*.8);
-      if(portFactor(x,z)<.8||height(x,z)<0)return;
+      if(portFactor(x,z)<.8||height(x,z)<0||map.inVillage?.(x,z))return;
       const [tx,tz]=at(along,bw+7),top=Math.max(1.5,height(tx,tz)*(base+rnd()*vary)),bottom=-1.5,r=1.5+rnd()*.8;
       items.push({x,z,y:(top+bottom)/2,sx:r,sy:top-bottom,sz:r,rot:rnd()*3,color:tones[Math.floor(rnd()*tones.length)]});
     });

@@ -1,33 +1,50 @@
-import { Vector3 } from 'three';
 import { on } from '../core/events.js';
 import { VILLAGES } from '../data/villages.js';
+import { ATLAS } from '../data/atlas.js';
 import { mapOf } from '../maps/index.js';
-// Rótulo de llegada: al acercarse a un muelle se dibuja una línea desde el pueblo y el nombre aparece disolviéndose.
-// Sigue al pueblo en pantalla mientras el barco está cerca y se desvanece al alejarse.
-const v = new Vector3();
-let el, anchor = null;
+// Nombre del lugar, sin nada flotando en la escena 3D:
+//  · un cartel arriba al centro que aparece al entrar en una villa y se desvanece a los 3 s;
+//  · una etiqueta fija y compacta debajo del minimapa con la zona actual (villa, región del atlas o nombre del mapa).
+const SHOW = 3000;
+let banner, place, hideTimer = 0, lastZone = '';
+
+/** Nombre de la zona donde está Ewan (a pie) o el barco. */
+function zoneName(state) {
+  if (state.nearVillage) return VILLAGES[state.nearVillage]?.name || '';
+  const map = mapOf(state), p = state.explorer?.active ? state.explorer : state.boat;
+  const region = map.regionAt?.(p.x, p.z);
+  if (region) {
+    // Las regiones del archipiélago comparten las coordenadas del atlas ilustrado.
+    const u = Math.round(region.x / 9 + 50), v = Math.round(region.z / 5.2 + 50);
+    const a = ATLAS.find(e => Math.abs(e.x - u) < 1 && Math.abs(e.y - v) < 1);
+    if (a) return a.name;
+  }
+  return map.name || '';
+}
+
 export default {
-  id: 'villageLabel', label: 'Rótulo de llegada',
+  id: 'villageLabel', label: 'Nombre del lugar',
   init(ctx) {
-    el = document.createElement('div'); el.className = 'village-label';
-    el.innerHTML = '<div class="vl-text"><span class="vl-kind">Villa</span><span class="vl-name"></span></div><div class="vl-line"></div><div class="vl-dot"></div>';
-    ctx.ui.root.append(el);
+    banner = document.createElement('div'); banner.className = 'region-banner'; banner.setAttribute('role', 'status');
+    banner.innerHTML = '<span class="rb-kind">Villa</span><span class="rb-name"></span><i class="rb-rule" aria-hidden="true"></i>';
+    ctx.ui.root.append(banner);
     on('port:near', ({ villageId }) => {
-      const map = mapOf(ctx.state), p = map.portOf(villageId);
-      if (!p) return el.classList.remove('on');
-      const [x, z] = p.center || p.land;
-      anchor = new Vector3(x, map.height(x, z) + 1.5, z);
-      el.querySelector('.vl-name').textContent = VILLAGES[villageId].name;
-      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); // reinicia la animación
+      clearTimeout(hideTimer);
+      if (!villageId || !VILLAGES[villageId]) return banner.classList.remove('on');
+      banner.querySelector('.rb-name').textContent = VILLAGES[villageId].name;
+      banner.classList.remove('on'); void banner.offsetWidth; banner.classList.add('on');   // reinicia la animación
+      hideTimer = setTimeout(() => banner.classList.remove('on'), SHOW);
     });
   },
   update(ctx) {
-    if (!anchor || !ctx.camera) return;
-    v.copy(anchor).project(ctx.camera);
-    const w = ctx.canvas.clientWidth, h = ctx.canvas.clientHeight;
-    // En pantallas angostas la barra de arriba (clima y monedas) ocupa todo el ancho: el rótulo baja para no taparla.
-      const top = w < 700 ? ctx.ui.top.getBoundingClientRect().bottom + 245 : 262;
-      const x = Math.max(110, Math.min(w - 110, (v.x + 1) / 2 * w)), y = Math.max(top, Math.min(h - 20, (1 - v.y) / 2 * h));
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    // La etiqueta va dentro del bloque del minimapa (lo arma worldHud); se crea cuando ese bloque ya existe.
+    if (!place) {
+      const tools = ctx.ui.root.querySelector('.world-tools');
+      if (!tools) return;
+      place = document.createElement('div'); place.className = 'zone-label'; place.setAttribute('aria-live', 'polite');
+      tools.append(place);
+    }
+    const name = ctx.state.intro ? '' : zoneName(ctx.state);
+    if (name !== lastZone) { lastZone = name; place.textContent = name; place.hidden = !name; }
   }
 };

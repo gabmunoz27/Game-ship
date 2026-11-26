@@ -1,6 +1,7 @@
 import { pineLayout, cliffLayout } from './shared.js';
 // Superficies y obstáculos peatonales en matemática pura.
 import { PIER } from './shared.js';
+import { villageObstacles } from './puertoMarea.js';
 
 export function surface(map, x, z) {
   if(map.explorationSurface)return map.explorationSurface(x,z);
@@ -8,8 +9,8 @@ export function surface(map, x, z) {
   for (const p of map.ports) {
     const dx=x-p.shore[0], dz=z-p.shore[1];
     const u=dx*p.t[0]+dz*p.t[1], v=dx*p.n[0]+dz*p.n[1];
-    const pieces=[{u:0,v:(PIER.inland-PIER.seaward)/2,width:PIER.halfWidth*2,depth:PIER.inland+PIER.seaward},...(p.waterfront||[]).filter(q=>q.kind!=='boat')];
-    if(pieces.some(q=>Math.abs(u-q.u)<=q.width/2 && Math.abs(v-q.v)<=q.depth/2)) { y=Math.max(y,.78); deck=true; }
+    const pieces=[{u:0,v:(PIER.inland-PIER.seaward)/2,width:(p.halfWidth??PIER.halfWidth)*2,depth:PIER.inland+PIER.seaward},...(p.waterfront||[]).filter(q=>q.kind!=='boat')];
+    if(pieces.some(q=>Math.abs(u-q.u)<=q.width/2 && Math.abs(v-q.v)<=q.depth/2)) { y=Math.max(y,p.deckHeight??.78); deck=true; }
   }
   return { y, deck, swimming: !deck && y < -.75 };
 }
@@ -22,13 +23,9 @@ export function pedestrianObstacles(map) {
   };
   for(const p of map.ports) {
     if(p.village==='portDun') {
-      for(let row=0;row<3;row++) for(let j=0;j<7;j++) {
-        const u=j===4?(row%2?2.6:-5.1):-31+j*7.2+(row%2)*2, v=7+row*7+Math.sin(j)*.8;
-        add(p,u,v,3.5,3,6,Math.sin(j*4+row)*.14);
-        if([0,1,2,6].includes(j)) add(p,u+2.4,v+.5,.12,3.1,row===2?1.2:.85);
-      }
-      add(p,-9,3.2,5.3,3); add(p,-.4,4,2.4,2.4);
-      add(p,-4.5,4.7,2,.1,1.2); add(p,3.1,4.7,2,.1,1.2);
+      // Casas, árboles, faroles y el ancla salen del mismo trazado que se dibuja (maps/puertoMarea.js).
+      out.push(...villageObstacles(map));
+      add(p,-9,3.2,5.3,3);                                    // almacén de pescado
     }
     const facing=(u,v,tu,tv)=>Math.atan2(p.t[0]*(tu-u)+p.n[0]*(tv-v),p.t[1]*(tu-u)+p.n[1]*(tv-v))+Math.atan2(p.t[1],p.t[0]);
     if(p.village==='achnacarn') {
@@ -67,4 +64,32 @@ export function obstructed(map, obstacles, x,z, feet) {
     const dx=x-o.x,dz=z-o.z,c=Math.cos(o.a),s=Math.sin(o.a);
     return Math.abs(c*dx-s*dz)<o.w/2+.28 && Math.abs(s*dx+c*dz)<o.d/2+.28 && feet<map.height(o.x,o.z)+o.h;
   });
+}
+
+/**
+ * Borde al que Ewan puede agarrarse: el obstáculo que tiene delante (a `reach` metros en la dirección `heading`).
+ * Devuelve la altura de arriba, el punto del borde (donde cuelga, pegado a la pared), el punto de arriba donde
+ * termina parado y hacia dónde mira la pared; o null si no hay pared delante.
+ */
+export function ledgeAhead(map, obstacles, x, z, heading, reach = .55) {
+  const px = x + Math.sin(heading) * reach, pz = z + Math.cos(heading) * reach;
+  let best = null;
+  for (const o of obstacles) {
+    const dx = px - o.x, dz = pz - o.z, c = Math.cos(o.a), s = Math.sin(o.a);
+    const lx = c * dx - s * dz, lz = s * dx + c * dz;
+    if (Math.abs(lx) > o.w / 2 + .28 || Math.abs(lz) > o.d / 2 + .28) continue;
+    const top = map.height(o.x, o.z) + o.h;
+    // Cara de la pared más cercana a Ewan (en el espacio del obstáculo).
+    const ex = c * (x - o.x) - s * (z - o.z), ez = s * (x - o.x) + c * (z - o.z);
+    const onX = Math.abs(ex) / (o.w / 2) > Math.abs(ez) / (o.d / 2);
+    const nx = onX ? Math.sign(ex) : 0, nz = onX ? 0 : Math.sign(ez);
+    const face = onX ? [nx * (o.w / 2 + .3), Math.max(-o.d / 2 + .3, Math.min(o.d / 2 - .3, ez))]
+                     : [Math.max(-o.w / 2 + .3, Math.min(o.w / 2 - .3, ex)), nz * (o.d / 2 + .3)];
+    const inner = onX ? [nx * (o.w / 2 - .45), face[1]] : [face[0], nz * (o.d / 2 - .45)];
+    const world = ([u, v]) => [o.x + c * u + s * v, o.z - s * u + c * v];
+    const [hx, hz] = world(face), [ix, iz] = world(inner);
+    const out = { top, hangX: hx, hangZ: hz, topX: ix, topZ: iz, faceHeading: Math.atan2(ix - hx, iz - hz) };
+    if (!best || top < best.top) best = out;
+  }
+  return best;
 }

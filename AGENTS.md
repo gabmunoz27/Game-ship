@@ -42,11 +42,16 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Cámara de inicio y figuras de Ewan y Mairead | `src/world/intro.js`, `src/world/ewan.js`, `src/world/boat.js` |
 | Port Dun, botes y embarcaderos secundarios | `src/world/portDun.js`, huellas en `src/maps/lochMorag.js` y colisión en `src/maps/shared.js` |
 | Objetivos y lista de encargos del HUD | Textos en `src/data/quests.js`, progreso en `src/sim/quests.js`, panel en `src/ui/questTracker.js` y `src/ui/ui.css` |
-| Casas, empedrado, ancla y estibadores de Port Dun | `src/world/portStreets.js`, `src/world/portDun.js` y animación en `src/world/townKit.js` |
+| Terreno, plaza, caminos y trazado de Puerto Marea (única fuente de verdad: `getTerrainHeight`, `getTerrainSlope`, `villageLayout`) | `src/maps/puertoMarea.js`; pruebas en `verify/puertoMarea.js` |
+| Casas modulares (origen en el umbral de la puerta, frente a +Z; listas para cambiar por `.glb`), barriles y cajas | `src/world/houseKit.js` (`makeHouse`, arquetipos en `ARCHETYPES` de `src/maps/puertoMarea.js`) |
+| Edificios modelados del pueblo (taberna, mercado, almacén, astillero, ahumadero, faro, casas de pescador y comerciante): dónde va cada uno, su planta y la explanada del terreno | `BUILDINGS` y `SPECIALS` en `src/maps/puertoMarea.js`; carga, faroles y haz del faro en `src/world/buildingModels.js`; dibujo en `buildings()` de `src/world/puertoMarea.js`. Las casas del pueblo son solo modelos (CasaPescador y CasaComerciante, alternadas; `houseKit` ya no dibuja casas). Los `.glb` van en `public/models/pueblo/` con su textura aligerada: `node scripts/glb-textura.mjs entrada.glb salida.glb` (JPEG de 1024 px; `scripts/glb-colores.mjs` hace la versión sin textura) |
+| Dibujo del pueblo: caminos, plaza, bosque, pasto, rocas, cuerdas y espuma de los muelles, faroles | `src/world/puertoMarea.js` |
+| Ancla, almacén y estibadores de Puerto Marea | `src/world/portDun.js` y animación en `src/world/townKit.js` |
 | Gaviotas y modelos de los botes | `src/world/gulls.js` y `src/world/harborBoats.js` |
 | Controles del barco y cámara con botón central | `src/world/input.js`, `src/world/scene.js`, `src/sim/navigation.js` |
 | Choques, bloques de casco y efectos de daño | `src/data/vessels.js`, `src/sim/vessels.js`, `src/world/vesselDamage.js` |
-| Faroles, resplandor y cercas de Port Dun | `src/world/portDetails.js` |
+| Faroles de todo el mapa: bombilla con emisión, halo sin cortes y las 4 luces reales que siguen a Ewan | `src/world/lanterns.js`; material `lamp` y ventanas (`glow`, `glowOff`) en `src/world/townKit.js` |
+| Muelle de Puerto Marea a escala (ancho, altura de cubierta), malecón, escalones, bitas y plataforma de embarque | `HARBOR_DOCK` en `src/maps/puertoMarea.js` (Puerto Marea de Loch Morag, en el ángulo `PORT_A` de `src/maps/lochMorag.js`), dibujo en `harborDock` de `src/world/puertoMarea.js` |
 | Rutas y prioridad de paso del tráfico | `src/sim/traffic.js`, estado en `src/core/state.js` y dibujo en `src/world/traffic.js` |
 | Encargos (misiones) | `src/data/quests.js` y `src/sim/quests.js` |
 | Precios de compra y venta (70 %, 140 %…) | `src/data/goods.js` (constantes) y `src/sim/trade.js` |
@@ -59,7 +64,7 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Música: títulos y archivos | `src/data/music.js`; los MP3 van en `public/music/` |
 | Forma de un mapa, sus muelles y salidas | `src/maps/lochMorag.js`, `src/maps/kyle.js` |
 | Huella de la cubierta y pilotes, colisión del casco y rutas | `src/maps/shared.js`, `src/sim/navigation.js`, `src/sim/pathfind.js`, dibujo en `src/world/villages.js` |
-| Radio de llegada, rótulo y acercamiento | `src/data/villages.js` (arrivalRadius), `src/sim/navigation.js`, `src/ui/villageLabel.js`, `src/world/scene.js` |
+| Radio de llegada, cartel de llegada (arriba, 3 s) y nombre de la zona bajo el minimapa | `src/data/villages.js` (arrivalRadius), `src/sim/navigation.js`, `src/ui/villageLabel.js` (estilos `.region-banner` y `.zone-label` en `src/ui/ui.css`), `src/world/scene.js` |
 | Bodega dentro del inventario | `src/ui/cargoBar.js`, `src/ui/icons.js`, `src/ui/ui.css` |
 | Sonido de inicio de rumbo y arrastre | `src/world/input.js`, `src/sim/navigation.js`, `src/audio/sfx.js` |
 | Un mapa nuevo | archivo nuevo en `src/maps/` + sumarlo en `src/maps/index.js` (ver `PLAN.md`) |
@@ -67,8 +72,9 @@ Si una regla de juego aparece en `world/` o `ui/`, está en el lugar equivocado:
 | Casas, faroles, vecinos (piezas comunes) | `src/world/townKit.js` |
 | Caminar, correr, saltar, nadar y subir/bajar del barco | `src/sim/exploration.js`, `src/maps/exploration.js`, `src/world/explorer.js`, `src/ui/exploration.js` |
 | El barco y su movimiento visual | `src/world/boat.js`; la física del rumbo en `src/sim/navigation.js` |
-| Agua, terreno, árboles, acantilados | `src/world/water.js`, `terrain.js`, `pines.js`, `cliffs.js` |
-| Acabado de color y sombras de contacto | `src/world/finish.js`, `src/world/scene.js` |
+| Agua (olas, reflejo, Fresnel, espuma < 0,45), terreno, árboles, acantilados facetados | `src/world/water.js`, `terrain.js`, `pines.js`, `cliffs.js` |
+| Posprocesado: oclusión GTAO (una por cámara), resplandor (bloom) y salida ACES/sRGB; botón "Efectos" (`graphics:effects`) | `src/world/finish.js`, botón en `src/ui/graphicsButton.js` |
+| Luz rebotada del cielo (PMREM, `scene.environment` a 0,35) y sombras del sol (2048, ±45 m alrededor de Ewan) | `src/world/skyLight.js` (lo hornea `src/world/daylight.js`), sombras en `src/world/scene.js` |
 | Luz del día y la noche | `src/world/daylight.js` |
 | Lluvia, niebla, viento (lo visual) | `src/world/weather.js` |
 | Colores, fuentes y tamaños de la interfaz | `src/ui/ui.css` |
@@ -101,7 +107,7 @@ Los módulos no se llaman entre sí. `sim/` cambia la partida y avisa con `emit(
 
 `intro:line` anuncia la línea activa (o el paso a una etapa sin voz), `intro:stop` corta la reproducción al terminar o saltar. `audio:unlock` permite reanudar el contexto desde el gesto inicial. `voice:active` indica si hay una voz en reproducción y regula música y ambiente.
 
-Eventos que existen: `vessel:hit` `controls:release` `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed`.
+Eventos que existen: `vessel:hit` `controls:release` `intro:step` `intro:aboard` `cargo:added` `cargo:changed` `cargo:soaked` `coins:changed` `trade:done` `trust:changed` `dock:entered` `dock:left` `dock:near` `port:near` `exit:near` `exit:blocked` `course:set` `course:updated` `course:cleared` `time:changed` `weather:changed` `map:changed` `travel:request` `upgrade:materials` `upgrade:installed` `item:gained` `quest:accepted` `quest:completed` `act:completed` `notice` `audio:ready` `audio:volume` `audio:preview` `audio:duck` `music:started` `music:next` `music:mute` `music:muted` `dev:moved` `system:failed` `lanterns:refresh` (llegó un edificio modelado: `lanterns.js` vuelve a buscar bombillas).
 
 El HUD de encargos escucha `quest:accepted`, `quest:completed`, `cargo:changed`, `cargo:added`, `trade:done` y `map:changed`. El tráfico se actualiza con el paso de simulación.
 
@@ -127,7 +133,7 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 
 ## Mundo y móvil
 
-- Atlas y acceso: `src/data/atlas.js`, `src/maps/archipelago.js`, `src/world/regions.js`; bloqueo en mapas/simulación, nunca solo en la interfaz.
+- El Archipiélago de las Mareas se quitó: el juego empieza en Loch Morag. Una partida guardada allí pasa a Loch Morag con su progreso (`leaveArchipelago` en `src/sim/worldStart.js`). El atlas ilustrado (`src/data/atlas.js`) queda solo como dibujo del mundo.
 - HUD e inventario: `src/ui/worldHud.js`; controles táctiles: `src/ui/touchControls.js`.
 - Cámara de tercera persona y panorámica: `src/world/scene.js`, tecla V.
 - `mobile-site/` es una copia de publicación independiente; `exports/` contiene copias locales. No versionar sus compilados en este repositorio.
@@ -135,5 +141,9 @@ Todo el estado vive en un objeto (`src/core/state.js`) que tiene que poder guard
 ## Combate de práctica
 
 - Datos: `src/data/combat.js`; reglas: `src/sim/combat.js`; arena independiente: `src/roomMain.js`.
+- Combo de espada (F tres veces: diagonal, revés, remate) y golpe saltando: `SWORD_COMBO`, `SWORD_AIR` y `COMBO` en `src/data/combat.js`; el dibujo de cada corte y lo que hace el cuerpo, en `src/world/combatMotion.js`. `room.html?debug` deja el cuarto en `window.game`.
+- Postura con la espada al caminar y correr (`carryFrame`), bloqueo y aturdido: `src/world/combatMotion.js` y `frameFor` en `src/world/characterModel.js`.
+- Trepar bordes al saltar: reglas en `src/sim/exploration.js` (`CLIMB`, `tryGrab`), geometría del borde en `ledgeAhead` de `src/maps/exploration.js`, poses `colgar`/`treparSube`/`treparArriba` en `src/world/characterModel.js`.
+- Mairead en duelo (sigue, bloquea de frente, contraataca, se aturde al romperle la guardia): `DUELIST` en `src/data/combat.js`, `stepDuelist` en `src/sim/combat.js`, dibujo en `updateDuelist` de `src/world/combat.js`. Evento nuevo: `combat:block`.
 - Dibujo: `src/world/combat.js`, `combatKit.js`; controles: `combatInput.js`, `src/ui/combat.js`; sonidos: `src/audio/combat.js`.
 - Poses de combate, salto y nado: `src/world/characterModel.js`; presentación de Ewan: `src/world/explorer.js`.
